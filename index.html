@@ -164,8 +164,12 @@ html,body{overflow-x:hidden}
 .viewport{touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 
 
+
 /* elder scroll tree 2026-12-20: native scroll, no pan/zoom canvas */
-.elderTree{max-width:900px;margin:0 auto;padding:0 12px;box-sizing:border-box}
+/* Wide side lanes (tree v8): 64px each side iPad/desktop, 44px phone,
+   reserved for long margin connector arrows with breathing room. */
+.elderTree{position:relative;max-width:1028px;margin:0 auto;padding:0 64px;box-sizing:border-box}
+.elderLinks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
 .elderHelp{font-size:21px;font-weight:bold;line-height:1.4;background:#fdf3d3;border:3px double var(--gold);border-radius:8px;padding:16px 18px;margin:14px 0}
 .elderTree .branchSwitch{max-width:none}
 .elderTree .branchSwitch button{min-height:58px;font-size:20px;font-weight:bold}
@@ -204,14 +208,6 @@ html,body{overflow-x:hidden}
 .elderKids{width:100%;box-sizing:border-box;margin:10px 0 0;padding:0;border:0;scroll-margin-top:12px}
 .elderKids .elderGen{font-size:25px;margin-top:8px;border-left:6px solid #c9a45c;padding-left:10px}
 .elderUpChip{display:inline-block;background:#e8dcc1;color:var(--ink);border:2px solid var(--gold);border-radius:999px;padding:1px 10px;font-size:15px;font-weight:bold;vertical-align:middle;margin-left:6px}
-/* Short in-flow connector (tree v7): one per expanded section, in document
-   flow between child frame and its Parents-of heading — can never bunch,
-   overlap, or disconnect like the old long margin SVG routes. */
-.elderArrow{display:flex;flex-direction:column;align-items:center;margin:4px 0 0}
-.elderArrow::before{content:"";width:3px;height:16px;background:var(--green);border-radius:2px}
-.elderArrow span{width:36px;height:36px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:bold;line-height:1;box-shadow:0 2px 5px #775d3233}
-.elderArrow.cas::before{background:#7a3b44}
-.elderArrow.cas span{background:#7a3b44}
 .elderMsg{font-size:18px;font-weight:bold;min-height:1.4em}
 .sheetWrap{position:fixed;inset:0;z-index:90;background:rgba(43,32,20,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--paper);width:min(680px,100%);max-height:90dvh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0006}
@@ -229,6 +225,17 @@ html,body{overflow-x:hidden}
 .elderPair{width:100%;box-sizing:border-box}
 .elderKids{display:block;width:100%;max-width:100%;box-sizing:border-box;clear:both;float:none;grid-column:1/-1}
 .elderTree>.elderKids,.elderKids>.elderKids{width:100%}
+
+
+/* Phone lanes: 44px each side; slimmer couple/card padding keeps names readable */
+@media(max-width:760px){
+.elderTree{padding:0 44px}
+.elderCouple{padding:10px}
+.elderTap{padding:12px;gap:10px}
+.elderPhoto{width:60px;height:75px}
+.elderMono{width:60px;height:60px;font-size:22px}
+.elderName{font-size:20px}
+}
 
 /* Ask the Family */
 .askWrap{max-width:900px;margin:0 auto}
@@ -308,7 +315,7 @@ function elderCard(id,depth,path,allowExpand){
 function elderParentsSection(id,depth,path){
   const ps=orderedParents(id);
   if(!ps.length||path.includes(id))return '';
-  return `<section class="elderKids" data-parents-for="${esc(id)}"><div class="elderArrow ${branchClass(id)}" aria-hidden="true"><span>↓</span></div><h3 class="elderGen">${esc(elderGenName(depth+1))}</h3><p class="elderGenNote">Parents of ${esc(name(id))} <span class="elderUpChip" aria-hidden="true">↑ ${esc(firstName(id))}</span></p>${elderCouple(ps,depth+1,[...path,id])}</section>`;
+  return `<section class="elderKids" data-parents-for="${esc(id)}"><h3 class="elderGen">${esc(elderGenName(depth+1))}</h3><p class="elderGenNote">Parents of ${esc(name(id))} <span class="elderUpChip" aria-hidden="true">↑ ${esc(firstName(id))}</span></p>${elderCouple(ps,depth+1,[...path,id])}</section>`;
 }
 function elderCouple(ids,depth,path){
   const list=unique(ids).filter(x=>P[x]);
@@ -394,9 +401,9 @@ function elderTree(){
   const parentIds=orderedParents(ROOT);
   const grandIds=orderedParents(anchor);
   const sideWord=side==='sch'?'Dad':'Mom';
-  main.innerHTML=`<div class="elderTree">
+  main.innerHTML=`<div class="elderTree"><svg class="elderLinks" aria-hidden="true"></svg>
   <div class="eyebrow">Our family trees</div><h2>The ${sideName(side)} Family</h2>
-  <p class="elderHelp">Scroll down. Tap a name to see their family. <span style="font-size:14px;font-weight:normal">(tree v7)</span></p>
+  <p class="elderHelp">Scroll down. Tap a name to see their family. <span style="font-size:14px;font-weight:normal">(tree v8)</span></p>
   <div class="branchSwitch" role="group" aria-label="Choose family branch">
     <button class="${side==='sch'?'active-sch':''}" onclick="go('tree','sch')">Schreiner side</button>
     <button class="${side==='cas'?'active-cas':''}" onclick="go('tree','cas')">Caswell side</button></div>
@@ -415,6 +422,59 @@ function elderTree(){
   <p class="elderMapLink"><button onclick="setTreeView('map')">Optional: whole tree map (pinch &amp; drag)</button></p>
   ${side==='sch'?`<p class="note">Our family is still growing here. Leah, Jenna, Kerri and Kurt have children whose names have not yet been added. <a href="tel:+16096809310">Please share any missing details with TJ.</a></p>`:''}
   </div>`;
+  scheduleElderLinks();
+}
+
+/* Long margin connectors (tree v8): Tj likes the long side arrows, overlap
+   acceptable, bunching/crunch not. Wide reserved lanes (64px iPad, 44px
+   phone), lane offsets cycle every 14px per side, 3px branch color at
+   0.55 opacity so overlaps read as overlap, full-opacity arrowhead/dot. */
+let elderLinkRaf=0;
+function scheduleElderLinks(){
+  if(elderLinkRaf)return;
+  elderLinkRaf=requestAnimationFrame(()=>{elderLinkRaf=0;drawElderLinks()});
+}
+function drawElderLinks(){
+  const treeEl=document.querySelector('.elderTree'),svg=treeEl&&treeEl.querySelector('.elderLinks');
+  if(!treeEl||!svg)return;
+  const tr=treeEl.getBoundingClientRect(),W=treeEl.clientWidth,H=treeEl.scrollHeight;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('width',W);svg.setAttribute('height',H);
+  const pad=parseFloat(getComputedStyle(treeEl).paddingLeft)||64;
+  const lanes=pad>=64?4:3,counts={left:0,right:0};
+  let out='';
+  treeEl.querySelectorAll('.elderKids[data-parents-for]').forEach(sec=>{
+    const id=sec.getAttribute('data-parents-for');
+    const frame=sec.querySelector(':scope > .elderCouple');
+    const cards=[...treeEl.querySelectorAll('[data-person="'+id+'"]')];
+    const sr=sec.getBoundingClientRect();
+    const card=cards.filter(c=>c.getBoundingClientRect().bottom<=sr.top+4).pop()||cards[0];
+    if(!frame||!card)return;
+    const fr=frame.getBoundingClientRect(),cr=card.getBoundingClientRect();
+    const left=(cr.left+cr.width/2-tr.left)<W/2;
+    const idx=counts[left?'left':'right']++;
+    const off=14+(idx%lanes)*14;
+    const laneX=left?pad-off:W-pad+off;
+    const sx=(left?fr.left:fr.right)-tr.left;
+    const sy=fr.top-tr.top+Math.min(64,fr.height/2);
+    const tx=(left?cr.left:cr.right)-tr.left;
+    const cy=cr.top-tr.top+cr.height/2;
+    const r=Math.min(18,Math.abs(sy-cy)/2);
+    const dir=left?1:-1;
+    const color=branchClass(id)==='cas'?'#7a3b44':'#47533b';
+    const d='M '+sx+' '+sy+' H '+(laneX+dir*r)+' Q '+laneX+' '+sy+' '+laneX+' '+(sy-r)
+      +' V '+(cy+r)+' Q '+laneX+' '+cy+' '+(laneX+dir*r)+' '+cy+' H '+tx;
+    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-opacity="0.55" stroke-linecap="round"/>';
+    out+='<circle cx="'+sx+'" cy="'+sy+'" r="5" fill="'+color+'"/>';
+    out+='<polygon points="'+tx+','+cy+' '+(tx-dir*12)+','+(cy-6)+' '+(tx-dir*12)+','+(cy+6)+'" fill="'+color+'"/>';
+  });
+  svg.innerHTML=out;
+}
+if(!window.__elderLinkListeners){
+  window.__elderLinkListeners=true;
+  window.addEventListener('resize',scheduleElderLinks);
+  window.addEventListener('scroll',scheduleElderLinks,{passive:true});
+  document.addEventListener('load',scheduleElderLinks,true);
 }
 
 function tree(){if(treeView==='map')treeMap();else elderTree()}
@@ -425,7 +485,6 @@ showOnTree=function(k,id){
   requestAnimationFrame(()=>{const el=document.querySelector('[data-person="'+id+'"]');
     if(el){el.scrollIntoView({block:'center'});pulsePerson(id)}else openFamilySheet(id)});
 };
-
 function treeMode(m){mode=m;treeFocus='';treeTrail=[];focusId='';lineageId='';treeSel='';tree()}
 function resetTree(){mode='direct';treeDepth=defaultDepth();treeFocus='';treeTrail=[];focusId='';lineageId='';treeSel='';tree()}
 function findMe(){if(!branches[side].members.has(viewer)){$('#treeMessage').textContent='Your name is not on this branch. Try the other family tree.';return}treeFocus='';treeTrail=[];focusTree(viewer)}
