@@ -615,7 +615,7 @@ showOnTree=function(k,id){
    Heritage UI. Focus person at left, parents/grandparents/... in columns
    to the right, elbow connectors, native scroll both axes (no custom
    pan/zoom transform, so no ghosting). Scroll list stays as List view. */
-let pedFocus=null,pedTrail=[],pedDepth=4,pedCollapsed=new Set(),pedHighlight='',pedEmphasis='',pedScrollTarget='';
+let pedFocus=null,pedTrail=[],pedDepth=4,pedCollapsed=new Set(),pedHighlight='',pedEmphasis='',pedScrollTarget='',pedFitBox=false;
 /* v12 zoom: layout scales (card/text/spacing), not a transform — no ghosting.
    100% is the elder default; 30% is a whole-tree overview. */
 const PED_ZOOMS=[0.3,0.4,0.55,0.75,1,1.15,1.3];
@@ -779,7 +779,7 @@ function pedSetZoom(i,keepPlace){
   if(keepPlace)requestAnimationFrame(()=>{const s2=document.querySelector('.pedScroll');
     if(s2){s2.scrollLeft=rx*s2.scrollWidth;s2.scrollTop=ry*s2.scrollHeight}});
 }
-function pedZoom(d){pedSetZoom(pedScaleIdx+d,true)}
+function pedZoom(d){pedFitBox=false;pedSetZoom(pedScaleIdx+d,true)}
 function pedTextSize(d){pedZoom(d)}
 function pedFit(){
   /* Largest zoom whose whole chart fits the visible box, width
@@ -795,6 +795,10 @@ function pedFit(){
     const H=g.headH+pedMeasure(pedNode(pedFocus,0,[]),g).slotH+16;
     if(W<=availW&&H<=availH){pick=i;break}
   }
+  /* Even 30% can be taller than the chart box (16 great-great-
+     grandparents); Fit then also grows the box to full height so
+     the whole tree shows with page scroll, no inner scrollbar. */
+  pedFitBox=true;
   pedScrollTarget=pedFocus;
   pedSetZoom(pick,false);
 }
@@ -851,7 +855,7 @@ function pedigreeTree(){
     <button class="pedZoomBtn" onclick="pedZoom(1)" ${pedScaleIdx>=PED_ZOOMS.length-1?'disabled':''} aria-label="Zoom in">+</button>
     <button class="pedFitBtn" onclick="pedFit()">Fit whole tree</button></span>
   </div>
-  <div class="pedScroll" aria-label="Pedigree chart for ${esc(name(pedFocus))}. Scroll sideways for earlier generations.">
+  <div class="pedScroll"${pedFitBox?' style="max-height:none"':''} aria-label="Pedigree chart for ${esc(name(pedFocus))}. Scroll sideways for earlier generations.">
     <div class="pedInner${geom.compact?' pedCompact':''}" data-zoom="${pedZoomPct()}" style="width:${W}px;height:${H}px">
       ${heads}
       ${pedLinksSVG(nodes,geom,W,H)}
