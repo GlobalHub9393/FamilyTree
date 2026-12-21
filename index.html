@@ -236,7 +236,7 @@ html,body{overflow-x:hidden}
 .elderMono{width:60px;height:60px;font-size:22px}
 .elderName{font-size:20px}
 }
-/* Pedigree tree (tree v9): Ancestry-style horizontal pedigree, Heritage UI.
+/* Pedigree tree (tree v10): Ancestry-style horizontal pedigree, Heritage UI.
    Native scroll both axes — no pan/zoom transform, no ghosting. */
 .pedWrap{max-width:1200px;margin:0 auto;box-sizing:border-box}
 .pedHelp{font-size:21px;font-weight:bold;line-height:1.4;background:#fdf3d3;border:3px double var(--gold);border-radius:8px;padding:16px 18px;margin:14px 0}
@@ -256,15 +256,15 @@ html,body{overflow-x:hidden}
 .pedInner{position:relative;margin:0 auto}
 .pedLinks{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:visible}
 .pedColHead{position:absolute;top:0;z-index:3;text-align:center;font-size:19px;font-weight:bold;color:var(--ink);background:#f3ead2;border-bottom:3px double var(--line);padding:10px 4px;box-sizing:border-box;scroll-snap-align:start}
-.pedCard{position:absolute;z-index:2;box-sizing:border-box;border:3px solid var(--green);border-radius:12px;background:#fffdf4;box-shadow:0 2px 6px #775d3226;overflow:hidden}
+.pedCard{position:absolute;z-index:2;box-sizing:border-box;border:3px solid var(--green);border-radius:12px;background:#fffdf4;box-shadow:0 2px 6px #775d3226;overflow:visible}
 .pedCard.cas{border-color:#7a3b44}
 .pedCard.focus{outline:5px solid #c9a45c;outline-offset:2px;background:#fdf3d3}
 .pedCard.hl{outline:5px solid #c9a45c;outline-offset:2px;background:#fdf3d3}
 .pedCard.unknown{border-style:dashed;border-color:var(--line);background:#f3ead2;color:var(--muted)}
 .pedTap{display:flex;gap:12px;align-items:center;width:100%;height:100%;text-align:left;border:0;background:none;padding:12px;border-radius:0;box-sizing:border-box}
 .pedTap:hover,.pedTap:focus-visible{background:#f7ecd2;outline:3px solid var(--green);outline-offset:-3px}
-.pedPhoto{width:64px;height:80px;object-fit:cover;border-radius:8px;border:2px solid var(--gold);flex:0 0 auto;background:#ede4d1}
-.pedMono{width:64px;height:64px;border-radius:50%;border:3px solid var(--gold);background:#f3e7c8;color:#5c4a26;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;flex:0 0 auto}
+.pedPhoto{width:56px;height:72px;object-fit:cover;border-radius:8px;border:2px solid var(--gold);flex:0 0 auto;background:#ede4d1}
+.pedMono{width:56px;height:56px;border-radius:50%;border:3px solid var(--gold);background:#f3e7c8;color:#5c4a26;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;flex:0 0 auto}
 .pedWho{flex:1 1 auto;min-width:0}
 .pedName{display:block;font-weight:bold;line-height:1.22;color:var(--ink);white-space:normal;overflow-wrap:break-word}
 .pedYears{display:block;line-height:1.3;color:#4d3f30;margin-top:3px;white-space:normal;overflow-wrap:break-word}
@@ -285,6 +285,13 @@ html,body{overflow-x:hidden}
 .pedSibs button{min-height:52px;font-size:18px;font-weight:bold;padding:8px 16px;border-radius:999px;background:#fff9ec}
 .pedMinimap{display:flex;gap:12px;align-items:center;margin:14px 0;font-size:16px;color:var(--muted)}
 .pedMinimap svg{border:2px solid var(--line);border-radius:8px;background:#fffdf4;cursor:pointer;flex:0 0 auto}
+
+/* v10: branch toggle emphasis — other side recedes, focus stays viewer */
+.pedWrap.emph-sch .pedCard.cas,.pedWrap.emph-cas .pedCard.sch{opacity:.45}
+.pedWrap .pedCard.focus{opacity:1}
+.pedTap{align-items:flex-start;min-height:inherit}
+.pedWho{padding-top:2px}
+.pedTap{height:auto}
 
 /* Ask the Family */
 .askWrap{max-width:900px;margin:0 auto}
@@ -321,8 +328,8 @@ const gen=new Map([[ROOT,0]]),queue=[ROOT];for(let i=0;i<queue.length;i++){const
 const living=new Set(data.people.filter(p=>gen.has(p.id)&&gen.get(p.id)>=-1&&!evt(p,'DEAT')).map(p=>p.id));living.add(ROOT);function years(id){const p=P[id];if(living.has(id))return 'Living';let b=bYear(p),d=year(evt(p,'DEAT'));return b||d?`${b||'?'} – ${d||'?'}${d&&/unconfirmed|pending| or /i.test(evt(p,'DEAT')?.date||'')?'*':''}`:'Dates unknown'}
 const branches={};for(const [key,anchor] of [['sch',DAD],['cas',MOM]]){const anc=new Set(ancestorDist(anchor).keys()),blood=descend(anc),members=new Set(blood);for(const id of blood)for(const s of spouses[id]||[])members.add(s);const direct=new Set(anc);for(const c of children[anchor])direct.add(c);for(const s of spouses[anchor])direct.add(s);if(key==='sch'&&P[RICKEY]){for(const r of descend([RICKEY])){members.add(r);for(const sp of spouses[r]||[])members.add(sp)}direct.add(RICKEY)}branches[key]={anchor,anc,members,direct}}const unassigned=data.people.filter(p=>!branches.sch.members.has(p.id)&&!branches.cas.members.has(p.id));
 const sexword=(id,m,f,n)=>P[id]?.sex==='M'?m:P[id]?.sex==='F'?f:n;function linear(id,d,up){if(d===1)return up?sexword(id,'father','mother','parent'):sexword(id,'son','daughter','child');return 'great-'.repeat(Math.max(0,d-2))+(up?sexword(id,'grandfather','grandmother','grandparent'):sexword(id,'grandson','granddaughter','grandchild'))}function bloodRel(from,to){if(from===to)return 'you';const a=ancestorDist(from),b=ancestorDist(to);if(a.has(to))return linear(to,a.get(to),true);if(b.has(from))return linear(to,b.get(from),false);let common=[...a.keys()].filter(x=>b.has(x)).sort((x,y)=>a.get(x)+b.get(x)-a.get(y)-b.get(y));if(!common.length)return '';let x=a.get(common[0]),y=b.get(common[0]);if(x===1&&y===1){const shared=parents[from].filter(p=>parents[to].includes(p));return sexword(to,'brother','sister','sibling')}if(y===1)return 'great-'.repeat(Math.max(0,x-2))+sexword(to,'uncle','aunt','aunt or uncle');if(x===1)return 'great-'.repeat(Math.max(0,y-2))+sexword(to,'nephew','niece','niece or nephew');let degree=Math.min(x,y)-1,removed=Math.abs(x-y),ord=degree===1?'first':degree===2?'second':degree===3?'third':degree+'th';return ord+' cousin'+(removed?' '+(removed===1?'once':removed===2?'twice':removed+' times')+' removed':'')}
-let viewer=ROOT;try{let saved=localStorage.getItem('familyViewer');if(living.has(saved))viewer=saved}catch{}function relation(id){if(viewer===id)return 'You';if((data.stepParents?.[viewer]||[]).includes(id))return 'Your '+sexword(id,'stepfather','stepmother','stepparent');if((data.stepParents?.[id]||[]).includes(viewer))return 'Your '+sexword(id,'stepson','stepdaughter','stepchild');const r=bloodRel(viewer,id);if(r)return 'Your '+r;if(spouses[viewer].includes(id))return 'Your '+sexword(id,'husband','wife','spouse');for(const s of spouses[id]){const q=bloodRel(viewer,s);if(q&&q!=='you')return 'Spouse of your '+q}for(const s of spouses[viewer]){const q=bloodRel(s,id);if(q&&q!=='you')return 'Your spouse’s '+q}return 'Family'}const nameAliases={'@I282836994295@':'Louis C. Schreiner','@I282836994444@':'Aloysius Michael Dugas','@I282838832975@':'Wolfgang Schreiner Sr.','@I282838832301@':'Wolfgang Schreiner (b. 1836)','@I282838833601@':'Wolfgang Schreiner (b. 1869)'};function name(id){return id===RICKEY?'Richard (Rickey) Thomas':nameAliases[id]||P[id]?.name||'Unknown'}const searchAliases={"@I282836995976@": ["Grace Beiml", "Kreszenz Beiml", "Crescenz Beimel", "Grace Beimel", "Grace Schreiner"], "@I282837761526@": ["Peter Beimel"], "@I282837008864@": ["Joseph Vittor", "Giuseppe Vittor", "Giuseppe Joseph Vittor"], "@I282838512640@": ["Andrew Bucks"], "@I282839125135@": ["Julia A. Person", "Julia Person"], "@I282837009430@": ["Dorothy Caswell", "Dorothy Roseberry"], "@I282839109032@": ["Margaret Caswell", "Maggie Thurston", "Margaret Thurston"], "@I282837011228@": ["Kathrine Threnhauser", "Catherine Heyman"], "@I282837008865@": ["Rose Vittor", "Rose Florence Vittor"], "@I282838511992@": ["Mary Dugas", "Mary Meluch"], "@I282837008434@": ["Lillian Caswell"], "@I282839125134@": ["Charles Franklin Roseberry"], "@I282838512168@": ["Emyick Dugas"], "@I282839230120@": ["Kate Caswell"], "@I282839230119@": ["Alexander F. Hooks", "Alexander Hooks", "Allen Caswell"], "@I282839230643@": ["Lydia Caswell"], "@I900000000002@": ["Ellen Edwards"], "@I282837008996@": ["Catherine Vittoe"], "@I282837008997@": ["Rose Vittoe"], "@I282837008999@": ["Thomas Vittoe", "Thomas Vittor", "Tom Vittor", "Thomas Joseph Vittor"], "@I282837009000@": ["Roberta Vittoe"], "@I282839214485@": ["John Jeavettorea", "John Vittor", "Casto Vittor", "John DiGianvittorio", "Casto Jeavettorea"], "@I282839214486@": ["Rosa Cappabianca", "Rosa Angela Pasqualina Cappabianca", "Rose Florence DiGianvittorio", "Rose DiGianvittorio", "Rose Jeavettorea"], "@I282839228660@": ["Catherine Santangelo"], "@I282836994283@": ["Robert James Schreiner", "Pap Pap"], "@I282837008424@": ["William Fredrick Caswell", "William Fredrick Caswell Sr"]};function searchText(id){let t=name(id)+' '+(P[id]?.name||'')+' '+(searchAliases[id]||[]).join(' ');for(const [a,b] of [['Trenhauser','Threnhauser Drennheuser'],['Threnhauser','Trenhauser Drennheuser'],['Drennheuser','Trenhauser Threnhauser'],['Bucko','Bucks'],['Dugas','Duqas']])if(t.includes(a))t+=' '+b;return t.toLowerCase().replace(/"/g,'')}function displayName(id){return id===ROOT?'Thomas (TJ) Schreiner':name(id)}function changeViewer(id){viewer=living.has(id)?id:ROOT;try{localStorage.setItem('familyViewer',viewer)}catch{}render()}$('#viewer').innerHTML=[ROOT,...[...living].filter(i=>i!==ROOT).sort((a,b)=>name(a).localeCompare(name(b)))].map(i=>`<option value="${esc(i)}">${esc(displayName(i))}${i===ROOT?' — default':''}</option>`).join('');$('#viewer').value=viewer;
-let page='home',side='sch',mode='direct',selected=ROOT,zoom=1,focusId='',lineageId='',treeLayout=null,treeFocus='',treeTrail=[],treeDepth=4,treeSel='',factIndex=0,filter='all',lastPage='home',lastSide='sch';const main=$('#main');function go(p,s){if(s)side=s;if(p==='tree'){mode='direct';treeDepth=defaultDepth();treeFocus='';treeTrail=[];focusId='';lineageId='';treeSel='';zoom=1;treeView='ped';elderExpanded=new Set();elderHighlight='';pedFocus=null;pedTrail=[];pedHighlight='';pedCollapsed=new Set()}page=p;closeMore();filter=p==='bios'?'all':filter;render();window.scrollTo({top:0,behavior:'instant'})}function openBio(id){lastPage=page;lastSide=side;selected=id;page='bio';render();window.scrollTo(0,0)}function back(){go(lastPage,lastSide)}function sideName(k){return k==='sch'?'Schreiner':'Caswell'}function linkPerson(id){return `<button onclick="openBio('${id}')">${esc(name(id))}</button>`}function nav(){const items=[['home','Home'],['sch','Schreiner'],['cas','Caswell'],['bios','Biographies'],['ask','Ask the Family'],['gallery','Gallery'],['timeline','Timeline']];$('#nav').innerHTML=items.map(([k,label])=>`<button class="${(page===k||page==='tree'&&side===k)?'active':''}" onclick="${k==='sch'||k==='cas'?`go('tree','${k}')`:`go('${k}')`}">${label}</button>`).join('');$('#nav').insertAdjacentHTML('beforeend',`<button onclick="location.href='military.html'">Military Service</button><button onclick="showFamilyNews()">What's New</button>`)}
+let viewer=ROOT;try{let saved=localStorage.getItem('familyViewer');if(living.has(saved))viewer=saved}catch{}function relation(id){if(viewer===id)return 'You';if((data.stepParents?.[viewer]||[]).includes(id))return 'Your '+sexword(id,'stepfather','stepmother','stepparent');if((data.stepParents?.[id]||[]).includes(viewer))return 'Your '+sexword(id,'stepson','stepdaughter','stepchild');const r=bloodRel(viewer,id);if(r)return 'Your '+r;if(spouses[viewer].includes(id))return 'Your '+sexword(id,'husband','wife','spouse');for(const s of spouses[id]){const q=bloodRel(viewer,s);if(q&&q!=='you')return 'Spouse of your '+q}for(const s of spouses[viewer]){const q=bloodRel(s,id);if(q&&q!=='you')return 'Your spouse’s '+q}return 'Family'}const nameAliases={'@I282836994295@':'Louis C. Schreiner','@I282836994444@':'Aloysius Michael Dugas','@I282838832975@':'Wolfgang Schreiner Sr.','@I282838832301@':'Wolfgang Schreiner (b. 1836)','@I282838833601@':'Wolfgang Schreiner (b. 1869)'};function name(id){return id===RICKEY?'Richard (Rickey) Thomas':nameAliases[id]||P[id]?.name||'Unknown'}const searchAliases={"@I282836995976@": ["Grace Beiml", "Kreszenz Beiml", "Crescenz Beimel", "Grace Beimel", "Grace Schreiner"], "@I282837761526@": ["Peter Beimel"], "@I282837008864@": ["Joseph Vittor", "Giuseppe Vittor", "Giuseppe Joseph Vittor"], "@I282838512640@": ["Andrew Bucks"], "@I282839125135@": ["Julia A. Person", "Julia Person"], "@I282837009430@": ["Dorothy Caswell", "Dorothy Roseberry"], "@I282839109032@": ["Margaret Caswell", "Maggie Thurston", "Margaret Thurston"], "@I282837011228@": ["Kathrine Threnhauser", "Catherine Heyman"], "@I282837008865@": ["Rose Vittor", "Rose Florence Vittor"], "@I282838511992@": ["Mary Dugas", "Mary Meluch"], "@I282837008434@": ["Lillian Caswell"], "@I282839125134@": ["Charles Franklin Roseberry"], "@I282838512168@": ["Emyick Dugas"], "@I282839230120@": ["Kate Caswell"], "@I282839230119@": ["Alexander F. Hooks", "Alexander Hooks", "Allen Caswell"], "@I282839230643@": ["Lydia Caswell"], "@I900000000002@": ["Ellen Edwards"], "@I282837008996@": ["Catherine Vittoe"], "@I282837008997@": ["Rose Vittoe"], "@I282837008999@": ["Thomas Vittoe", "Thomas Vittor", "Tom Vittor", "Thomas Joseph Vittor"], "@I282837009000@": ["Roberta Vittoe"], "@I282839214485@": ["John Jeavettorea", "John Vittor", "Casto Vittor", "John DiGianvittorio", "Casto Jeavettorea"], "@I282839214486@": ["Rosa Cappabianca", "Rosa Angela Pasqualina Cappabianca", "Rose Florence DiGianvittorio", "Rose DiGianvittorio", "Rose Jeavettorea"], "@I282839228660@": ["Catherine Santangelo"], "@I282836994283@": ["Robert James Schreiner", "Pap Pap"], "@I282837008424@": ["William Fredrick Caswell", "William Fredrick Caswell Sr"]};function searchText(id){let t=name(id)+' '+(P[id]?.name||'')+' '+(searchAliases[id]||[]).join(' ');for(const [a,b] of [['Trenhauser','Threnhauser Drennheuser'],['Threnhauser','Trenhauser Drennheuser'],['Drennheuser','Trenhauser Threnhauser'],['Bucko','Bucks'],['Dugas','Duqas']])if(t.includes(a))t+=' '+b;return t.toLowerCase().replace(/"/g,'')}function displayName(id){return id===ROOT?'Thomas (TJ) Schreiner':name(id)}function changeViewer(id){viewer=living.has(id)?id:ROOT;try{localStorage.setItem('familyViewer',viewer)}catch{}pedFocus=viewer;pedTrail=[];pedHighlight='';pedCollapsed=new Set();pedScrollTarget=viewer;render()}$('#viewer').innerHTML=[ROOT,...[...living].filter(i=>i!==ROOT).sort((a,b)=>name(a).localeCompare(name(b)))].map(i=>`<option value="${esc(i)}">${esc(displayName(i))}${i===ROOT?' — default':''}</option>`).join('');$('#viewer').value=viewer;
+let page='home',side='sch',mode='direct',selected=ROOT,zoom=1,focusId='',lineageId='',treeLayout=null,treeFocus='',treeTrail=[],treeDepth=4,treeSel='',factIndex=0,filter='all',lastPage='home',lastSide='sch';const main=$('#main');function go(p,s){if(s)side=s;if(p==='tree'){mode='direct';treeDepth=defaultDepth();treeFocus='';treeTrail=[];focusId='';lineageId='';treeSel='';zoom=1;treeView='ped';elderExpanded=new Set();elderHighlight='';pedFocus=null;pedTrail=[];pedHighlight='';pedCollapsed=new Set();pedDepth=4;pedEmphasis=side;pedScrollTarget=''}page=p;closeMore();filter=p==='bios'?'all':filter;render();window.scrollTo({top:0,behavior:'instant'})}function openBio(id){lastPage=page;lastSide=side;selected=id;page='bio';render();window.scrollTo(0,0)}function back(){go(lastPage,lastSide)}function sideName(k){return k==='sch'?'Schreiner':'Caswell'}function linkPerson(id){return `<button onclick="openBio('${id}')">${esc(name(id))}</button>`}function nav(){const items=[['home','Home'],['sch','Schreiner'],['cas','Caswell'],['bios','Biographies'],['ask','Ask the Family'],['gallery','Gallery'],['timeline','Timeline']];$('#nav').innerHTML=items.map(([k,label])=>`<button class="${(page===k||page==='tree'&&side===k)?'active':''}" onclick="${k==='sch'||k==='cas'?`go('tree','${k}')`:`go('${k}')`}">${label}</button>`).join('');$('#nav').insertAdjacentHTML('beforeend',`<button onclick="location.href='military.html'">Military Service</button><button onclick="showFamilyNews()">What's New</button>`)}
 const facts=[];for(const f of F)for(const e of f.events)if(e.date&&f.parents.length===2&&!/unconfirmed|pending/i.test(e.date))facts.push({text:`${name(f.parents[0])} and ${name(f.parents[1])} married ${e.date}${e.place?' in '+e.place:''}.`,id:f.parents[0]});for(const p of data.people)if(!living.has(p.id)&&bYear(p)&&evt(p,'BIRT').place)facts.push({text:`${name(p.id)} was born ${evt(p,'BIRT').date} in ${evt(p,'BIRT').place}.${p.id==='@I282836995975@'?' The baptism row gives 6 April; see his biography.':''}`,id:p.id});function showFact(){const f=facts[factIndex%facts.length];const el=$('#facttext');if(el)el.innerHTML=`<button style="border:0;background:none;font-style:italic;text-decoration:underline" onclick="openBio('${f.id}')">${esc(f.text)}</button>`}function nextFact(d){factIndex=(factIndex+d+facts.length)%facts.length;showFact()}setInterval(()=>{if(page==='home'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!$('#factbox')?.matches(':focus-within'))nextFact(1)},16000);
 function home(){main.innerHTML=`<section class="hero"><div class="eyebrow">Our roots · Our people · Our story</div><h1>Our Family History</h1><p class="muted"><i>Two families, generations of memories.</i></p><svg class="treeArt" viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#795b39" stroke-linecap="round"><path d="M150 162 Q133 126 150 82 M150 110 Q102 94 69 54 M150 99 Q199 87 234 45 M150 81 Q137 43 150 19" stroke-width="7"/><path d="M110 86 L46 69 M91 72 L89 29 M135 68 L115 35 M183 85 L193 28 M213 65 L265 62 M230 49 L232 22 M150 151 Q125 167 100 171 M150 151 Q178 168 205 171" stroke-width="3"/></g><g fill="#71805a" opacity=".48">${[[46,62,24],[77,39,26],[108,28,24],[137,44,28],[158,21,24],[188,35,27],[220,32,27],[253,51,25],[265,76,18],[202,76,24],[105,72,24],[145,68,25]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g></svg><div class="choices"><button class="choice sch" onclick="go('tree','sch')"><span class="eyebrow">The paternal family</span><h2>Schreiner</h2><span class="count">${branches.sch.members.size} relatives preserved</span><span>Explore the family tree →</span></button><button class="choice cas" onclick="go('tree','cas')"><span class="eyebrow">The maternal family</span><h2>Caswell</h2><span class="count">${branches.cas.members.size} relatives preserved</span><span>Explore the family tree →</span></button></div><div class="startYou"><div class="eyebrow">Start with you</div><p>Pick your name at the top and every relationship on the site is written from your point of view — your grandparents, your cousins, your story.</p><button class="primary" onclick="window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>document.getElementById('viewer').focus(),450)">Choose who’s viewing ↑</button></div></section>${askHomeSection()}<section class="family-message christmas-stories"><div class="eyebrow">Christmas 2026 · New family stories</div><h3>Getting to know our great-grandparents</h3><p>Read the new biographies and memories, with links to original records.</p><div class="links">${["@I282836994295@","@I282836994297@","@I282836994444@","@I282836994477@"].map(linkPerson).join('')}</div><p><button onclick="openBio('@I282836994283@')">Pap Pap’s boxing story →</button></p></section><section class="fact" id="factbox"><div class="eyebrow">From the family archives</div><h3>Did you know?</h3><div id="facttext"></div><div class="flex center"><button aria-label="Previous fact" onclick="nextFact(-1)">←</button><button aria-label="Next fact" onclick="nextFact(1)">→</button></div></section><div class="flex center"><button onclick="go('bios')">Read the biographies</button><button onclick="go('gallery')">Photo gallery</button><button onclick="go('timeline')">Family timeline</button></div><section class="family-message" aria-labelledby="family-message-title"><div class="eyebrow">A note from TJ</div><h3 id="family-message-title">Our story is still being written.</h3><p>There is still so much more to add to our family history, from generations past to the family we know and love today. If you notice any incorrect or missing information, or have photographs, stories or memories to share, please reach out to me. I would love to hear from you.</p><p>No one is intentionally left out. We simply want to make sure we have the correct information and permission before adding more family members.</p><p class="signature">— TJ Schreiner</p><a class="contact-number" href="tel:+16096809310">609-680-9310</a><p><a class="memory-button" href="sms:+16096809310">Text TJ a memory or photo</a></p></section><p class="note" style="text-align:center">${data.people.length} people preserved in our family history.</p>`;showFact()}
 function shortRelation(id){let r=relation(id).replace(/^Your /,'').replace(/^Spouse of your /,'Spouse of ');return r.charAt(0).toUpperCase()+r.slice(1)}
@@ -453,7 +460,7 @@ function elderTree(){
   const sideWord=side==='sch'?'Dad':'Mom';
   main.innerHTML=`<div class="elderTree"><svg class="elderLinks" aria-hidden="true"></svg>
   <div class="eyebrow">Our family trees</div><h2>The ${sideName(side)} Family</h2>
-  <p class="elderHelp">Scroll down. Tap a name to see their family. <span style="font-size:14px;font-weight:normal">(tree v9)</span></p>
+  <p class="elderHelp">Scroll down. Tap a name to see their family. <span style="font-size:14px;font-weight:normal">(tree v10)</span></p>
   ${pedViewToggleHTML()}
   <div class="branchSwitch" role="group" aria-label="Choose family branch">
     <button class="${side==='sch'?'active-sch':''}" onclick="go('tree','sch')">Schreiner side</button>
@@ -476,7 +483,7 @@ function elderTree(){
   scheduleElderLinks();
 }
 
-/* Long margin connectors (tree v9): Tj likes the long side arrows, overlap
+/* Long margin connectors (tree v10): Tj likes the long side arrows, overlap
    acceptable, bunching/crunch not. Wide reserved lanes (64px iPad, 44px
    phone), lane offsets cycle every 14px per side, 3px branch color at
    0.55 opacity so overlaps read as overlap, full-opacity arrowhead/dot. */
@@ -537,11 +544,11 @@ showOnTree=function(k,id){
   requestAnimationFrame(()=>{const sc=document.querySelector('.pedScroll');
     if(sc){sc.scrollLeft=0;sc.scrollTop=0}pulsePerson(id)});
 };
-/* Pedigree tree (tree v9) — Ancestry-style horizontal pedigree in the
+/* Pedigree tree (tree v10) — Ancestry-style horizontal pedigree in the
    Heritage UI. Focus person at left, parents/grandparents/... in columns
    to the right, elbow connectors, native scroll both axes (no custom
    pan/zoom transform, so no ghosting). Scroll list stays as List view. */
-let pedFocus=null,pedTrail=[],pedDepth=3,pedCollapsed=new Set(),pedHighlight='',pedScaleIdx=1;
+let pedFocus=null,pedTrail=[],pedDepth=4,pedCollapsed=new Set(),pedHighlight='',pedScaleIdx=1,pedEmphasis='',pedScrollTarget='';
 const PED_SCALES=[0.9,1,1.15,1.3];
 function pedGenName(d){return d===0?'Focus person':d===1?'Parents':d===2?'Grandparents':'Great-'.repeat(d-2)+'grandparents'}
 function pedNode(id,gen,path){
@@ -560,26 +567,55 @@ function pedNode(id,gen,path){
   node.rows=node.parents.reduce((a,c)=>a+c.rows,0);
   return node;
 }
+function pedPlace(id){const pl=placeShort(id);if(!pl)return '';
+  const parts=pl.split(',').map(x=>x.trim());
+  return parts.length>1&&/^(PA|NJ|NY|OH|IL|WI|VA|MD|DE|CT|MA|VT|NH|WV|NC|SC|CA|Germany|Italy|Slovakia|Austria|Netherlands)$/.test(parts[1])
+    ?parts[0]+', '+parts[1]:parts[0]}
+function pedLines(text,chars){const words=String(text||'').split(/\s+/).filter(Boolean);
+  if(!words.length)return 0;let lines=1,cur=0;
+  for(const w of words){const add=cur?cur+1+w.length:w.length;
+    if(add>chars&&cur){lines++;cur=w.length}else cur=add}
+  return lines}
+function pedMeasure(node,geom){
+  /* Card height grows to fit wrapped name/years/place/relationship.
+     Fixed height + overflow:hidden clipped text (Tj screenshot v9). */
+  if(node.unknown){
+    node.h=Math.max(geom.cardH,28+pedLines(node.label,16)*Math.round(24*geom.scale));
+  }else{
+    const tw=geom.cardW-24-56-12; /* padding + monogram/photo + gap */
+    const nameL=pedLines(displayName(node.id),Math.max(10,Math.floor(tw/(10.6*geom.scale))));
+    const yrs=years(node.id)+(pedPlace(node.id)?' \u00b7 '+pedPlace(node.id):'');
+    const yrsL=pedLines(yrs,Math.max(12,Math.floor(tw/(8.6*geom.scale))));
+    const relL=pedLines(shortRelation(node.id),Math.max(12,Math.floor(tw/(8.8*geom.scale))));
+    node.h=Math.ceil(Math.max(geom.cardH,
+      30+nameL*25*geom.scale+3+yrsL*21*geom.scale+3+relL*21*geom.scale));
+  }
+  node.parents.forEach(c=>pedMeasure(c,geom));
+  node.slotH=node.parents.length
+    ?Math.max(node.h+18,node.parents.reduce((a,c)=>a+c.slotH,0))
+    :node.h+18;
+  return node;
+}
 function pedLayout(node,top,geom,out){
   node.x=24+node.gen*geom.colW;
-  node.y=geom.headH+top*geom.rowH+(node.rows*geom.rowH-geom.cardH)/2;
-  node.cx=node.x+geom.cardW;node.cy=node.y+geom.cardH/2;
+  node.y=geom.headH+top+(node.slotH-node.h)/2;
+  node.cx=node.x+geom.cardW;node.cy=node.y+node.h/2;
   out.push(node);
   let t=top;
-  for(const p of node.parents){pedLayout(p,t,geom,out);t+=p.rows}
+  for(const p of node.parents){pedLayout(p,t,geom,out);t+=p.slotH}
   return out;
 }
 function pedGeom(){
   const s=PED_SCALES[pedScaleIdx];
-  return {scale:s,cardW:Math.round(262*s),cardH:Math.round(128*s),
-    colW:Math.round(330*s),rowH:Math.round(146*s),headH:56};
+  return {scale:s,cardW:Math.round(292*s),cardH:Math.round(128*s),
+    colW:Math.round(362*s),rowH:Math.round(146*s),headH:56};
 }
 function pedCardHTML(node,geom){
-  const style=`left:${node.x}px;top:${node.y}px;width:${geom.cardW}px;height:${geom.cardH}px`;
+  const style=`left:${node.x}px;top:${node.y}px;width:${geom.cardW}px;min-height:${node.h}px`;
   if(node.unknown){
     return `<div class="pedCard unknown" style="${style}" aria-label="${esc(node.label)}"><div class="pedTap"><span class="pedMono" aria-hidden="true">?</span><span class="pedWho"><span class="pedUnknownTxt" style="font-size:${Math.round(18*geom.scale)}px">${esc(node.label)}</span></span></div></div>`;
   }
-  const id=node.id,photo=portraitFor(id),place=placeShort(id);
+  const id=node.id,photo=portraitFor(id),place=pedPlace(id);
   const cls=branchClass(id);
   let h=`<div class="pedCard ${cls}${id===pedFocus?' focus':''}${pedHighlight===id?' hl':''}" data-person="${esc(id)}" style="${style}">`;
   h+=`<button class="pedTap" onclick="openFamilySheet('${id}')" aria-label="Options for ${esc(name(id))}">`;
@@ -587,7 +623,7 @@ function pedCardHTML(node,geom){
            :`<span class="pedMono" aria-hidden="true">${esc(monogram(id))}</span>`;
   h+=`<span class="pedWho"><span class="pedName" style="font-size:${Math.round(20*geom.scale)}px">${esc(displayName(id))}</span>`
     +`<span class="pedYears" style="font-size:${Math.round(16*geom.scale)}px">${esc(years(id))}${place?' · '+esc(place):''}</span>`
-    +`<span class="pedRel" style="font-size:${Math.round(16*geom.scale)}px">${esc(relation(id))}</span></span></button></div>`;
+    +`<span class="pedRel" style="font-size:${Math.round(16*geom.scale)}px">${esc(shortRelation(id))}</span></span></button></div>`;
   /* Ancestry-style +/- collapse on the card's right edge */
   if(node.gen>0&&orderedParents(id).length&&node.gen<pedDepth){
     const open=!pedCollapsed.has(id);
@@ -621,7 +657,7 @@ function pedRefocus(id){
   if(!P[id])return;
   if(pedFocus&&pedFocus!==id&&!pedTrail.includes(pedFocus))pedTrail.push(pedFocus);
   pedFocus=id;pedHighlight=id;pedCollapsed=new Set();
-  side=branchClass(id);
+  side=branchClass(id);pedEmphasis=side;
   render();
   requestAnimationFrame(()=>{const sc=document.querySelector('.pedScroll');
     if(sc){sc.scrollLeft=0;sc.scrollTop=0}});
@@ -632,10 +668,15 @@ function pedCrumb(i){
   pedFocus=id;pedHighlight='';pedCollapsed=new Set();
   side=branchClass(id);render();
 }
-function pedBackToTJ(){pedTrail=[];pedFocus=ROOT;pedHighlight='';pedCollapsed=new Set();render()}
+function pedBackToViewer(){pedTrail=[];pedFocus=viewer;pedHighlight='';pedCollapsed=new Set();pedScrollTarget=viewer;render()}
+function pedBackToTJ(){pedBackToViewer()}
 function pedBranch(k){
-  side=k;pedTrail=[ROOT];pedFocus=branches[k].anchor;pedHighlight='';
-  pedCollapsed=new Set();render();
+  /* Emphasis only (Tj correction): highlight + scroll to that side,
+     never refocus away from the viewer unless a person is tapped. */
+  side=k;pedEmphasis=k;
+  if(!pedFocus||!P[pedFocus]){pedFocus=viewer;pedTrail=[]}
+  pedScrollTarget=pedFocus===viewer?branches[k].anchor:'';
+  render();
 }
 function togglePedBranch(id){
   if(pedCollapsed.has(id))pedCollapsed.delete(id);else pedCollapsed.add(id);
@@ -664,25 +705,26 @@ function pedViewToggleHTML(){
     <button class="${treeView==='scroll'?'on '+(side==='cas'?'cas':''):''}" onclick="setTreeView('scroll')">List view</button></div>`;
 }
 function pedigreeTree(){
-  if(!pedFocus||!P[pedFocus]){pedFocus=branches[side].anchor;pedTrail=[ROOT]}
+  if(!pedFocus||!P[pedFocus]){pedFocus=viewer;pedTrail=[];pedScrollTarget=viewer}
+  if(!pedEmphasis)pedEmphasis=side;
   const geom=pedGeom();
-  const root=pedNode(pedFocus,0,[]);
+  const root=pedMeasure(pedNode(pedFocus,0,[]),geom);
   const nodes=pedLayout(root,0,geom,[]);
   const maxGen=Math.max(...nodes.map(n=>n.gen));
   const W=24+(maxGen+1)*geom.colW- (geom.colW-geom.cardW) +24;
-  const H=geom.headH+root.rows*geom.rowH+16;
+  const H=geom.headH+root.slotH+16;
   let heads='';
   for(let g=0;g<=maxGen;g++)
     heads+=`<div class="pedColHead" style="left:${24+g*geom.colW}px;width:${geom.cardW}px;height:${geom.headH}px">${esc(pedGenName(g))}</div>`;
-  const crumbs=pedTrail.length||pedFocus!==ROOT
-    ? `<div class="pedCrumbs"><span>Trail:</span>${pedTrail.map((id,i)=>`<button onclick="pedCrumb(${i})">${esc(displayName(id))}</button><span class="pedCrumbSep">›</span>`).join('')}<button onclick="pedBackToTJ()" aria-current="true">${esc(displayName(pedFocus))}</button>${pedFocus!==ROOT?`<button onclick="pedBackToTJ()">⌂ Back to TJ</button>`:''}</div>`
+  const crumbs=pedTrail.length||pedFocus!==viewer
+    ? `<div class="pedCrumbs"><span>Trail:</span>${pedTrail.map((id,i)=>`<button onclick="pedCrumb(${i})">${esc(displayName(id))}</button><span class="pedCrumbSep">›</span>`).join('')}<button onclick="pedBackToTJ()" aria-current="true">${esc(displayName(pedFocus))}</button>${pedFocus!==viewer?`<button onclick="pedBackToViewer()">⌂ Back to ${esc(firstName(viewer))}</button>`:''}</div>`
     : '';
   window.__pedLayout={nodes,geom,W,H};
   const sibs=unique(orderedParents(pedFocus).flatMap(x=>children[x]||[])).filter(x=>x!==pedFocus&&P[x]).sort(birthSort);
   const allIds=Object.keys(P).sort(birthSort);
-  main.innerHTML=`<div class="pedWrap">
-  <div class="eyebrow">Our family trees</div><h2>The ${sideName(side)} Family</h2>
-  <p class="pedHelp">Swipe sideways to go further back. Tap a name to center them or read their biography. <span style="font-size:14px;font-weight:normal">(tree v9)</span></p>
+  main.innerHTML=`<div class="pedWrap emph-${pedEmphasis}">
+  <div class="eyebrow">Our family trees</div><h2>${esc(displayName(pedFocus))}’s Family Tree</h2>
+  <p class="pedHelp">Swipe sideways to go further back. Tap a name to center them or read their biography. <span style="font-size:14px;font-weight:normal">(tree v10)</span></p>
   ${pedViewToggleHTML()}
   <div class="branchSwitch" role="group" aria-label="Choose family branch">
     <button class="${side==='sch'?'active-sch':''}" onclick="pedBranch('sch')">Schreiner side</button>
@@ -710,7 +752,11 @@ function pedigreeTree(){
   <div class="elderViewToggle"><button onclick="go('bios','${side}');filter='${side}';render()">Read ${sideName(side)} biographies →</button></div>
   ${side==='sch'?`<p class="note">Our family is still growing here. Leah, Jenna, Kerri and Kurt have children whose names have not yet been added. <a href="tel:+16096809310">Please share any missing details with TJ.</a></p>`:''}
   </div>`;
-  requestAnimationFrame(drawPedMinimap);
+  requestAnimationFrame(()=>{drawPedMinimap();
+    if(pedScrollTarget){const sc=document.querySelector('.pedScroll');
+      const t=nodes.find(n=>n.id===pedScrollTarget)||root;
+      if(sc){sc.scrollLeft=0;sc.scrollTop=Math.max(0,(root.cy+t.cy)/2-sc.clientHeight/2)}
+      pedScrollTarget=''}});
 }
 
 function drawPedMinimap(){
@@ -721,7 +767,7 @@ function drawPedMinimap(){
   let out=`<rect x="${ox}" y="${oy}" width="${L.W*k}" height="${L.H*k}" fill="#f3ead2" stroke="#b7a17e"/>`;
   for(const n of L.nodes){
     const fill=n.unknown?'#d8c9a3':(n.id===pedFocus?'#c9a45c':(branchClass(n.id)==='cas'?'#a86a72':'#7d8a6a'));
-    out+=`<rect x="${ox+n.x*k}" y="${oy+n.y*k}" width="${Math.max(3,L.geom.cardW*k)}" height="${Math.max(3,L.geom.cardH*k)}" rx="1.5" fill="${fill}"/>`;
+    out+=`<rect x="${ox+n.x*k}" y="${oy+n.y*k}" width="${Math.max(3,L.geom.cardW*k)}" height="${Math.max(3,(n.h||L.geom.cardH)*k)}" rx="1.5" fill="${fill}"/>`;
   }
   const vw=sc.clientWidth*k,vh=sc.clientHeight*k;
   out+=`<rect id="pedMiniView" x="${ox+sc.scrollLeft*k}" y="${oy+sc.scrollTop*k}" width="${vw}" height="${vh}" fill="none" stroke="#362b22" stroke-width="2"/>`;
