@@ -163,6 +163,7 @@ html,body{overflow-x:hidden}
 /* tree gestures 2026-12-20 */
 .viewport{touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 
+
 /* elder scroll tree 2026-12-20: native scroll, no pan/zoom canvas */
 .elderTree{max-width:900px;margin:0 auto}
 .elderHelp{font-size:21px;font-weight:bold;line-height:1.4;background:#fdf3d3;border:3px double var(--gold);border-radius:8px;padding:16px 18px;margin:14px 0}
@@ -173,30 +174,35 @@ html,body{overflow-x:hidden}
 .elderSearch button{min-height:58px;font-size:19px;font-weight:bold;padding:10px 22px}
 .elderViewToggle{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
 .elderViewToggle button{min-height:54px;font-size:17px;padding:8px 18px}
+.elderMapLink{margin:26px 0 4px;text-align:center}
+.elderMapLink button{min-height:44px;font-size:15px;padding:8px 10px;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer}
 .elderGen{font-size:30px;margin:30px 0 6px;padding-bottom:6px;border-bottom:3px double var(--line);color:var(--ink)}
 .elderGenNote{font-size:17px;color:var(--muted);margin:4px 0 12px}
 .elderCouple{border:3px solid var(--gold);border-radius:12px;background:#fff9ec;padding:14px;margin:12px 0;box-shadow:0 2px 6px #775d3226}
 .elderCouple.cas{border-color:#8a4a52}
 .elderMarried{text-align:center;font-size:16px;font-weight:bold;color:#6d5326;margin:0 0 10px}
-.elderPair{display:grid;grid-template-columns:1fr;gap:12px}
-@media(min-width:640px){.elderPair{grid-template-columns:1fr 1fr}}
-.elderCard{border:2px solid #9b845f;border-radius:10px;background:#fffdf4;overflow:hidden}
+/* Cards side-by-side only when each can be >=320px; otherwise stack
+   full-width. min(320px,100%) keeps one full-width column on phones. */
+.elderPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+.elderCard{border:2px solid #9b845f;border-radius:10px;background:#fffdf4;overflow:hidden;min-width:min(280px,100%)}
 .elderCard.hl{outline:5px solid #c9a45c;outline-offset:2px;background:#fdf3d3}
 .elderTap{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:14px;min-height:104px;border-radius:0}
 .elderTap:hover,.elderTap:focus-visible{background:#f7ecd2;outline:3px solid var(--green);outline-offset:-3px}
 .elderPhoto{width:72px;height:90px;object-fit:cover;border-radius:8px;border:2px solid var(--gold);flex:0 0 auto;background:#ede4d1}
 .elderMono{width:72px;height:72px;border-radius:50%;border:3px solid var(--gold);background:#f3e7c8;color:#5c4a26;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:bold;flex:0 0 auto}
-.elderWho{min-width:0}
-.elderName{display:block;font-size:22px;font-weight:bold;line-height:1.25;color:var(--ink)}
-.elderYears{display:block;font-size:17px;line-height:1.35;color:#4d3f30;margin-top:3px}
-.elderRel{display:block;font-size:16px;font-weight:bold;line-height:1.35;color:var(--green);margin-top:3px}
+.elderWho{flex:1 1 auto;min-width:0}
+.elderName{display:block;font-size:22px;font-weight:bold;line-height:1.25;color:var(--ink);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+.elderYears{display:block;font-size:17px;line-height:1.35;color:#4d3f30;margin-top:3px;white-space:normal;overflow-wrap:break-word}
+.elderRel{display:block;font-size:16px;font-weight:bold;line-height:1.35;color:var(--green);margin-top:3px;white-space:normal;overflow-wrap:break-word}
 .elderCard.cas .elderRel{color:#7a3b44}
 .elderExpand{display:block;width:100%;min-height:58px;font-size:19px;font-weight:bold;border:0;border-top:2px solid var(--line);border-radius:0;background:var(--green);color:#fff;padding:12px}
 .elderExpand.cas{background:#7a3b44}
 .elderExpand.open{background:#e8dcc1;color:var(--ink)}
 .elderExpand:hover,.elderExpand:focus-visible{filter:brightness(1.12);outline:3px solid var(--gold);outline-offset:-3px}
-.elderKids{margin:6px 0 6px 10px;padding-left:14px;border-left:5px solid #c9a45c}
-.elderKids .elderGen{font-size:25px;margin-top:20px}
+/* Full-width section below the couple; no compounding indent/padding at
+   any depth — heading accent carries the hierarchy instead. */
+.elderKids{width:100%;box-sizing:border-box;margin:10px 0 0;padding:0;border:0;scroll-margin-top:12px}
+.elderKids .elderGen{font-size:25px;margin-top:20px;border-left:6px solid #c9a45c;padding-left:10px}
 .elderMsg{font-size:18px;font-weight:bold;min-height:1.4em}
 .sheetWrap{position:fixed;inset:0;z-index:90;background:rgba(43,32,20,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--paper);width:min(680px,100%);max-height:90dvh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0006}
@@ -251,16 +257,25 @@ function elderCard(id,depth,path,allowExpand){
     h+=`<button class="elderExpand ${branchClass(id)}${open?' open':''}" aria-expanded="${open}" onclick="toggleElderParents('${id}')">${open?'▲ Hide':'▼ Show'} ${esc(firstName(id))}’s parents</button>`;
   }
   h+='</div>';
-  if(allowExpand&&open&&ps.length&&!path.includes(id)){
-    h+=`<div class="elderKids"><h3 class="elderGen">${esc(elderGenName(depth+1))}</h3><p class="elderGenNote">Parents of ${esc(name(id))}</p>${elderCouple(ps,depth+1,[...path,id])}</div>`;
-  }
   return h;
+}
+/* Expanded parents render as a FULL-WIDTH section below the couple frame,
+   never inside a pair-grid cell (that squeezed deeper generations into
+   half-width slivers with truncated names — Tj video Dec 20, 2026). */
+function elderParentsSection(id,depth,path){
+  const ps=orderedParents(id);
+  if(!ps.length||path.includes(id))return '';
+  return `<section class="elderKids" data-parents-for="${esc(id)}"><h3 class="elderGen">${esc(elderGenName(depth+1))}</h3><p class="elderGenNote">Parents of ${esc(name(id))}</p>${elderCouple(ps,depth+1,[...path,id])}</section>`;
 }
 function elderCouple(ids,depth,path){
   const list=unique(ids).filter(x=>P[x]);
   if(!list.length)return '<p class="elderGenNote">Parents not yet known.</p>';
   const my=list.length===2?marriageYear(list[0],list[1]):'';
-  return `<div class="elderCouple ${branchClass(list[0])}">${my?`<p class="elderMarried">⚭ Married ${my}</p>`:''}<div class="elderPair">${list.map(id=>elderCard(id,depth,path,true)).join('')}</div></div>`;
+  let h=`<div class="elderCouple ${branchClass(list[0])}">${my?`<p class="elderMarried">⚭ Married ${my}</p>`:''}<div class="elderPair">${list.map(id=>elderCard(id,depth,path,true)).join('')}</div></div>`;
+  /* Expansions append after the frame, in card order, each full width.
+     Deeper expansions flatten the same way inside their own section. */
+  h+=list.filter(id=>elderExpanded.has(id)).map(id=>elderParentsSection(id,depth,path)).join('');
+  return h;
 }
 function elderPathTo(target){
   const anchor=branches[side].anchor;
@@ -278,9 +293,18 @@ function elderExpandTo(target){
   elderHighlight=target;return true;
 }
 function toggleElderParents(id){
-  const y=window.scrollY;
-  if(elderExpanded.has(id))elderExpanded.delete(id);else elderExpanded.add(id);
-  tree();window.scrollTo(0,y);
+  const opening=!elderExpanded.has(id),y=window.scrollY;
+  if(opening)elderExpanded.add(id);else elderExpanded.delete(id);
+  tree();
+  if(opening){
+    requestAnimationFrame(()=>{const el=document.querySelector('[data-parents-for="'+id+'"]');
+      if(el)el.scrollIntoView({block:'start'});else window.scrollTo(0,y)});
+  }else{
+    window.scrollTo(0,y);
+    requestAnimationFrame(()=>{const el=document.querySelector('[data-person="'+id+'"]');
+      if(el){const r=el.getBoundingClientRect();
+        if(r.top<0||r.bottom>window.innerHeight)el.scrollIntoView({block:'center'})}});
+  }
 }
 function setTreeView(v){treeView=v;tree();window.scrollTo(0,0)}
 function elderSearch(){
@@ -344,8 +368,8 @@ function elderTree(){
   <h3 class="elderGen">Grandparents</h3>
   <p class="elderGenNote">${sideWord}’s parents. Tap “Show parents” under either one to go further back.</p>
   ${elderCouple(grandIds,2,[])}
-  <div class="elderViewToggle"><button onclick="setTreeView('map')">Whole tree map (pinch &amp; drag)</button>
-  <button onclick="go('bios','${side}');filter='${side}';render()">Read ${sideName(side)} biographies →</button></div>
+  <div class="elderViewToggle"><button onclick="go('bios','${side}');filter='${side}';render()">Read ${sideName(side)} biographies →</button></div>
+  <p class="elderMapLink"><button onclick="setTreeView('map')">Optional: whole tree map (pinch &amp; drag)</button></p>
   ${side==='sch'?`<p class="note">Our family is still growing here. Leah, Jenna, Kerri and Kurt have children whose names have not yet been added. <a href="tel:+16096809310">Please share any missing details with TJ.</a></p>`:''}
   </div>`;
 }
