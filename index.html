@@ -238,7 +238,7 @@ html,body{overflow-x:hidden}
 }
 
 .elderCard.sel{outline:6px solid #c9a45c;outline-offset:3px;background:#fdf3d3}
-/* Pedigree tree (tree v11): Ancestry-style horizontal pedigree, Heritage UI.
+/* Pedigree tree (tree v12): Ancestry-style horizontal pedigree, Heritage UI.
    Native scroll both axes — no pan/zoom transform, no ghosting. */
 .pedWrap{max-width:1200px;margin:0 auto;box-sizing:border-box}
 .pedHelp{font-size:21px;font-weight:bold;line-height:1.4;background:#fdf3d3;border:3px double var(--gold);border-radius:8px;padding:16px 18px;margin:14px 0}
@@ -302,6 +302,16 @@ html,body{overflow-x:hidden}
 .selBar button{min-height:54px;font-size:18px;font-weight:bold;padding:10px 18px;border-radius:10px}
 .selBar .selClose{min-width:54px}
 .selBar .selHint{width:100%;text-align:center;font-size:15px;color:var(--muted)}
+
+/* v12: zoom controls + compact overview cards */
+.pedZoom{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pedTools .pedZoomBtn{min-width:64px;font-size:26px;line-height:1}
+.pedZoomPct{font-size:20px;font-weight:bold;min-width:64px;text-align:center;background:#fff9ec;border:2px solid var(--line);border-radius:10px;padding:12px 6px}
+.pedTools .pedFitBtn{font-size:18px}
+.pedTools button:disabled{opacity:.4}
+.pedInner.pedCompact .pedCard{border-width:2px;border-radius:8px;box-shadow:none}
+.pedInner.pedCompact .pedTap{gap:0}
+.pedInner.pedCompact .pedExpandBtn{border-width:2px}
 
 /* Ask the Family */
 .askWrap{max-width:900px;margin:0 auto}
@@ -497,7 +507,7 @@ function elderTree(){
   const sideWord=side==='sch'?'Dad':'Mom';
   main.innerHTML=`<div class="elderTree"><svg class="elderLinks" aria-hidden="true"></svg>
   <div class="eyebrow">Our family trees</div><h2>The ${sideName(side)} Family</h2>
-  <p class="elderHelp">Scroll down. Tap a name to see their family. <span style="font-size:14px;font-weight:normal">(tree v11)</span></p>
+  <p class="elderHelp">Scroll down. Tap a name to see their family. <span style="font-size:14px;font-weight:normal">(tree v12)</span></p>
   ${pedViewToggleHTML()}
   <div class="branchSwitch" role="group" aria-label="Choose family branch">
     <button class="${side==='sch'?'active-sch':''}" onclick="go('tree','sch')">Schreiner side</button>
@@ -582,12 +592,18 @@ showOnTree=function(k,id){
   requestAnimationFrame(()=>{const sc=document.querySelector('.pedScroll');
     if(sc){sc.scrollLeft=0;sc.scrollTop=0}pulsePerson(id)});
 };
-/* Pedigree tree (tree v11) — Ancestry-style horizontal pedigree in the
+/* Pedigree tree (tree v12) — Ancestry-style horizontal pedigree in the
    Heritage UI. Focus person at left, parents/grandparents/... in columns
    to the right, elbow connectors, native scroll both axes (no custom
    pan/zoom transform, so no ghosting). Scroll list stays as List view. */
-let pedFocus=null,pedTrail=[],pedDepth=4,pedCollapsed=new Set(),pedHighlight='',pedScaleIdx=1,pedEmphasis='',pedScrollTarget='';
-const PED_SCALES=[0.9,1,1.15,1.3];
+let pedFocus=null,pedTrail=[],pedDepth=4,pedCollapsed=new Set(),pedHighlight='',pedEmphasis='',pedScrollTarget='';
+/* v12 zoom: layout scales (card/text/spacing), not a transform — no ghosting.
+   100% is the elder default; 30% is a whole-tree overview. */
+const PED_ZOOMS=[0.3,0.4,0.55,0.75,1,1.15,1.3];
+let pedScaleIdx=4;
+try{const z=parseInt(sessionStorage.getItem('pedZoomIdx'),10);
+  if(z>=0&&z<PED_ZOOMS.length)pedScaleIdx=z}catch(e){}
+function pedZoomPct(){return Math.round(PED_ZOOMS[pedScaleIdx]*100)+'%'}
 function pedGenName(d){return d===0?'Focus person':d===1?'Parents':d===2?'Grandparents':'Great-'.repeat(d-2)+'grandparents'}
 function pedNode(id,gen,path){
   const node={id,gen,parents:[],rows:1,unknown:false};
@@ -618,20 +634,20 @@ function pedMeasure(node,geom){
   /* Card height grows to fit wrapped name/years/place/relationship.
      Fixed height + overflow:hidden clipped text (Tj screenshot v9). */
   if(node.unknown){
-    node.h=Math.max(geom.cardH,28+pedLines(node.label,16)*Math.round(24*geom.scale));
+    node.h=Math.max(geom.cardH,geom.pad*2+pedLines(node.label,16)*Math.round(geom.nameFs*1.25));
   }else{
-    const tw=geom.cardW-24-56-12; /* padding + monogram/photo + gap */
-    const nameL=pedLines(displayName(node.id),Math.max(10,Math.floor(tw/(10.6*geom.scale))));
-    const yrs=years(node.id)+(pedPlace(node.id)?' \u00b7 '+pedPlace(node.id):'');
-    const yrsL=pedLines(yrs,Math.max(12,Math.floor(tw/(8.6*geom.scale))));
-    const relL=pedLines(shortRelation(node.id),Math.max(12,Math.floor(tw/(8.8*geom.scale))));
+    const tw=geom.cardW-geom.pad*2-(geom.compact?0:geom.monoW+12);
+    const nameL=pedLines(displayName(node.id),Math.max(8,Math.floor(tw/(geom.nameFs*0.53))));
+    const yrs=years(node.id)+(!geom.compact&&pedPlace(node.id)?' \u00b7 '+pedPlace(node.id):'');
+    const yrsL=pedLines(yrs,Math.max(8,Math.floor(tw/(geom.subFs*0.54))));
+    const relL=geom.compact?0:pedLines(shortRelation(node.id),Math.max(8,Math.floor(tw/(geom.subFs*0.55))));
     node.h=Math.ceil(Math.max(geom.cardH,
-      30+nameL*25*geom.scale+3+yrsL*21*geom.scale+3+relL*21*geom.scale));
+      geom.pad*2+nameL*geom.nameFs*1.25+3+yrsL*geom.subFs*1.3+(relL?3+relL*geom.subFs*1.3:0)));
   }
   node.parents.forEach(c=>pedMeasure(c,geom));
   node.slotH=node.parents.length
-    ?Math.max(node.h+18,node.parents.reduce((a,c)=>a+c.slotH,0))
-    :node.h+18;
+    ?Math.max(node.h+geom.gapY,node.parents.reduce((a,c)=>a+c.slotH,0))
+    :node.h+geom.gapY;
   return node;
 }
 function pedLayout(node,top,geom,out){
@@ -643,31 +659,39 @@ function pedLayout(node,top,geom,out){
   for(const p of node.parents){pedLayout(p,t,geom,out);t+=p.slotH}
   return out;
 }
-function pedGeom(){
-  const s=PED_SCALES[pedScaleIdx];
-  return {scale:s,cardW:Math.round(292*s),cardH:Math.round(128*s),
-    colW:Math.round(362*s),rowH:Math.round(146*s),headH:56};
+function pedGeomFor(s){
+  const compact=s<0.55; /* below 55%: name + years only */
+  const cardW=Math.round(292*Math.pow(s,0.7)); /* gentler than linear so 30% names still fit */
+  return {scale:s,compact,cardW,cardH:Math.round(128*s),
+    colW:cardW+Math.max(34,Math.round(70*s)),
+    headH:Math.max(34,Math.round(56*s)),pad:compact?7:12,
+    monoW:Math.max(34,Math.round(56*s)),
+    nameFs:Math.max(11,Math.round(20*s)),subFs:Math.max(10,Math.round(16*s)),
+    gapY:Math.max(8,Math.round(18*s)),
+    chev:Math.max(36,Math.round(52*s))};
 }
+function pedGeom(){return pedGeomFor(PED_ZOOMS[pedScaleIdx])}
 function pedCardHTML(node,geom){
   const style=`left:${node.x}px;top:${node.y}px;width:${geom.cardW}px;min-height:${node.h}px`;
   if(node.unknown){
-    return `<div class="pedCard unknown" style="${style}" aria-label="${esc(node.label)}"><div class="pedTap"><span class="pedMono" aria-hidden="true">?</span><span class="pedWho"><span class="pedUnknownTxt" style="font-size:${Math.round(18*geom.scale)}px">${esc(node.label)}</span></span></div></div>`;
+    return `<div class="pedCard unknown" style="${style}" aria-label="${esc(node.label)}"><div class="pedTap" style="padding:${geom.pad}px">${geom.compact?'':`<span class="pedMono" style="width:${geom.monoW}px;height:${geom.monoW}px;font-size:${Math.round(geom.monoW*0.43)}px" aria-hidden="true">?</span>`}<span class="pedWho"><span class="pedUnknownTxt" style="font-size:${Math.max(11,Math.round(18*geom.scale))}px">${esc(node.label)}</span></span></div></div>`;
   }
   const id=node.id,photo=portraitFor(id),place=pedPlace(id);
   const cls=branchClass(id);
   let h=`<div class="pedCard ${cls}${id===pedFocus?' focus':''}${pedHighlight===id?' hl':''}${selPerson===id?' sel':''}" data-person="${esc(id)}" style="${style}">`;
-  h+=`<button class="pedTap" onclick="cardClick('${id}')" aria-pressed="${selPerson===id}" aria-label="${selPerson===id?'Open biography of':'Select'} ${esc(name(id))}">`;
-  h+=photo?`<img class="pedPhoto" src="${esc(photo)}" alt="Portrait of ${esc(name(id))}" loading="lazy">`
-           :`<span class="pedMono" aria-hidden="true">${esc(monogram(id))}</span>`;
-  h+=`<span class="pedWho"><span class="pedName" style="font-size:${Math.round(20*geom.scale)}px">${esc(displayName(id))}</span>`
-    +`<span class="pedYears" style="font-size:${Math.round(16*geom.scale)}px">${esc(years(id))}${place?' · '+esc(place):''}</span>`
-    +`<span class="pedRel" style="font-size:${Math.round(16*geom.scale)}px">${esc(shortRelation(id))}</span></span></button></div>`;
+  h+=`<button class="pedTap" style="padding:${geom.pad}px" onclick="cardClick('${id}')" aria-pressed="${selPerson===id}" aria-label="${selPerson===id?'Open biography of':'Select'} ${esc(name(id))}">`;
+  if(!geom.compact)h+=photo?`<img class="pedPhoto" style="width:${geom.monoW}px;height:${Math.round(geom.monoW*1.29)}px" src="${esc(photo)}" alt="Portrait of ${esc(name(id))}" loading="lazy">`
+           :`<span class="pedMono" style="width:${geom.monoW}px;height:${geom.monoW}px;font-size:${Math.round(geom.monoW*0.43)}px" aria-hidden="true">${esc(monogram(id))}</span>`;
+  h+=`<span class="pedWho"><span class="pedName" style="font-size:${geom.nameFs}px">${esc(displayName(id))}</span>`
+    +`<span class="pedYears" style="font-size:${geom.subFs}px">${esc(years(id))}${!geom.compact&&place?' · '+esc(place):''}</span>`
+    +(geom.compact?'':`<span class="pedRel" style="font-size:${geom.subFs}px">${esc(shortRelation(id))}</span>`)
+    +`</span></button></div>`;
   /* Ancestry-style +/- collapse on the card's right edge */
   if(node.gen>0&&orderedParents(id).length&&node.gen<pedDepth){
     const open=!pedCollapsed.has(id);
-    h+=`<button class="pedExpandBtn" style="left:${node.x+geom.cardW-26}px;top:${node.cy-26}px" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} ancestors of ${esc(name(id))}" onclick="togglePedBranch('${id}')">${open?'‹':'›'}</button>`;
+    h+=`<button class="pedExpandBtn" style="left:${node.x+geom.cardW-geom.chev/2}px;top:${node.cy-geom.chev/2}px;width:${geom.chev}px;height:${geom.chev}px;min-height:${geom.chev}px;font-size:${Math.round(geom.chev*0.5)}px" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} ancestors of ${esc(name(id))}" onclick="togglePedBranch('${id}')">${open?'‹':'›'}</button>`;
   }else if(node.gen>0&&orderedParents(id).length&&node.gen>=pedDepth){
-    h+=`<button class="pedExpandBtn" style="left:${node.x+geom.cardW-26}px;top:${node.cy-26}px" aria-label="Show more generations beyond ${esc(name(id))}" onclick="pedMoreGens()">›</button>`;
+    h+=`<button class="pedExpandBtn" style="left:${node.x+geom.cardW-geom.chev/2}px;top:${node.cy-geom.chev/2}px;width:${geom.chev}px;height:${geom.chev}px;min-height:${geom.chev}px;font-size:${Math.round(geom.chev*0.5)}px" aria-label="Show more generations beyond ${esc(name(id))}" onclick="pedMoreGens()">›</button>`;
   }
   return h;
 }
@@ -680,14 +704,14 @@ function pedLinksSVG(nodes,geom,W,H){
     const ys=node.parents.map(p=>p.cy);
     const topY=Math.min(...ys),botY=Math.max(...ys);
     /* elbow: child right edge -> mid-gap -> vertical spine -> parent stubs */
-    out+=`<path d="M ${node.cx} ${node.cy} H ${midX}" fill="none" stroke="#9b7541" stroke-width="3"/>`;
+    out+=`<path d="M ${node.cx} ${node.cy} H ${midX}" fill="none" stroke="#9b7541" stroke-width="${Math.max(1.5,3*geom.scale)}"/>`;
     if(node.parents.length>1)
-      out+=`<path d="M ${midX} ${topY} V ${botY}" fill="none" stroke="${color}" stroke-width="3"/>`;
+      out+=`<path d="M ${midX} ${topY} V ${botY}" fill="none" stroke="${color}" stroke-width="${Math.max(1.5,3*geom.scale)}"/>`;
     for(const p of node.parents){
-      out+=`<path d="M ${midX} ${node.parents.length>1?p.cy:node.cy} ${node.parents.length>1?'':`V ${p.cy} `}H ${p.x}" fill="none" stroke="${color}" stroke-width="3"/>`;
-      out+=`<circle cx="${p.x}" cy="${p.cy}" r="4.5" fill="${color}"/>`;
+      out+=`<path d="M ${midX} ${node.parents.length>1?p.cy:node.cy} ${node.parents.length>1?'':`V ${p.cy} `}H ${p.x}" fill="none" stroke="${color}" stroke-width="${Math.max(1.5,3*geom.scale)}"/>`;
+      out+=`<circle cx="${p.x}" cy="${p.cy}" r="${Math.max(2.5,4.5*geom.scale)}" fill="${color}"/>`;
     }
-    out+=`<circle cx="${node.cx}" cy="${node.cy}" r="4.5" fill="#9b7541"/>`;
+    out+=`<circle cx="${node.cx}" cy="${node.cy}" r="${Math.max(2.5,4.5*geom.scale)}" fill="#9b7541"/>`;
   }
   return `<svg class="pedLinks" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${out}</svg>`;
 }
@@ -726,8 +750,31 @@ function togglePedBranch(id){
 }
 function pedMoreGens(){if(pedDepth<8)pedDepth++;render()}
 function pedFewerGens(){if(pedDepth>1)pedDepth--;render()}
-function pedTextSize(d){
-  pedScaleIdx=Math.max(0,Math.min(PED_SCALES.length-1,pedScaleIdx+d));render();
+function pedSetZoom(i,keepPlace){
+  pedScaleIdx=Math.max(0,Math.min(PED_ZOOMS.length-1,i));
+  try{sessionStorage.setItem('pedZoomIdx',String(pedScaleIdx))}catch(e){}
+  const sc=document.querySelector('.pedScroll');
+  const rx=sc&&sc.scrollWidth?sc.scrollLeft/sc.scrollWidth:0;
+  const ry=sc&&sc.scrollHeight?sc.scrollTop/sc.scrollHeight:0;
+  render();
+  if(keepPlace)requestAnimationFrame(()=>{const s2=document.querySelector('.pedScroll');
+    if(s2){s2.scrollLeft=rx*s2.scrollWidth;s2.scrollTop=ry*s2.scrollHeight}});
+}
+function pedZoom(d){pedSetZoom(pedScaleIdx+d,true)}
+function pedTextSize(d){pedZoom(d)}
+function pedFit(){
+  /* Largest zoom whose visible generations fit the chart width. */
+  const sc=document.querySelector('.pedScroll'),L=window.__pedLayout;
+  const avail=sc?sc.clientWidth-8:window.innerWidth-40;
+  const maxGen=L?L.maxGen:pedDepth;
+  let pick=0;
+  for(let i=PED_ZOOMS.length-1;i>=0;i--){
+    const g=pedGeomFor(PED_ZOOMS[i]);
+    const W=24+(maxGen+1)*g.colW-(g.colW-g.cardW)+24;
+    if(W<=avail){pick=i;break}
+  }
+  pedScrollTarget=pedFocus;
+  pedSetZoom(pick,false);
 }
 function pedSearch(){
   const q=($('#pedSearch').value||'').trim().toLowerCase();if(!q)return;
@@ -753,16 +800,16 @@ function pedigreeTree(){
   const H=geom.headH+root.slotH+16;
   let heads='';
   for(let g=0;g<=maxGen;g++)
-    heads+=`<div class="pedColHead" style="left:${24+g*geom.colW}px;width:${geom.cardW}px;height:${geom.headH}px">${esc(pedGenName(g))}</div>`;
+    heads+=`<div class="pedColHead" style="left:${24+g*geom.colW}px;width:${geom.cardW}px;height:${geom.headH}px;font-size:${Math.max(11,Math.round(19*geom.scale))}px;padding:${Math.max(4,Math.round(10*geom.scale))}px 4px">${esc(pedGenName(g))}</div>`;
   const crumbs=pedTrail.length||pedFocus!==viewer
     ? `<div class="pedCrumbs"><span>Trail:</span>${pedTrail.map((id,i)=>`<button onclick="pedCrumb(${i})">${esc(displayName(id))}</button><span class="pedCrumbSep">›</span>`).join('')}<button onclick="pedBackToTJ()" aria-current="true">${esc(displayName(pedFocus))}</button>${pedFocus!==viewer?`<button onclick="pedBackToViewer()">⌂ Back to ${esc(firstName(viewer))}</button>`:''}</div>`
     : '';
-  window.__pedLayout={nodes,geom,W,H};
+  window.__pedLayout={nodes,geom,W,H,maxGen};
   const sibs=unique(orderedParents(pedFocus).flatMap(x=>children[x]||[])).filter(x=>x!==pedFocus&&P[x]).sort(birthSort);
   const allIds=Object.keys(P).sort(birthSort);
   main.innerHTML=`<div class="pedWrap emph-${pedEmphasis}">
   <div class="eyebrow">Our family trees</div><h2>${esc(displayName(pedFocus))}’s Family Tree</h2>
-  <p class="pedHelp">Swipe sideways to go further back. Tap a name once to select them, tap again to open their page. <span style="font-size:14px;font-weight:normal">(tree v11)</span></p>
+  <p class="pedHelp">Swipe sideways to go further back. Use − / + to zoom, or Fit to see the whole tree. Tap a name once to select them, tap again to open their page. <span style="font-size:14px;font-weight:normal">(tree v12)</span></p>
   ${pedViewToggleHTML()}
   <div class="branchSwitch" role="group" aria-label="Choose family branch">
     <button class="${side==='sch'?'active-sch':''}" onclick="pedBranch('sch')">Schreiner side</button>
@@ -776,11 +823,14 @@ function pedigreeTree(){
   <div class="pedTools">
     <button onclick="pedMoreGens()" ${pedDepth>=8?'disabled':''}>Show more generations</button>
     <button onclick="pedFewerGens()" ${pedDepth<=1?'disabled':''}>Show fewer</button>
-    <button class="pedTextBtn" onclick="pedTextSize(-1)" aria-label="Smaller text">A−</button>
-    <button class="pedTextBtn" onclick="pedTextSize(1)" aria-label="Bigger text">A+</button>
+    <span class="pedZoom" role="group" aria-label="Tree zoom">
+    <button class="pedZoomBtn" onclick="pedZoom(-1)" ${pedScaleIdx<=0?'disabled':''} aria-label="Zoom out">−</button>
+    <span class="pedZoomPct" aria-live="polite">${pedZoomPct()}</span>
+    <button class="pedZoomBtn" onclick="pedZoom(1)" ${pedScaleIdx>=PED_ZOOMS.length-1?'disabled':''} aria-label="Zoom in">+</button>
+    <button class="pedFitBtn" onclick="pedFit()">Fit whole tree</button></span>
   </div>
   <div class="pedScroll" aria-label="Pedigree chart for ${esc(name(pedFocus))}. Scroll sideways for earlier generations.">
-    <div class="pedInner" style="width:${W}px;height:${H}px">
+    <div class="pedInner${geom.compact?' pedCompact':''}" data-zoom="${pedZoomPct()}" style="width:${W}px;height:${H}px">
       ${heads}
       ${pedLinksSVG(nodes,geom,W,H)}
       ${nodes.map(n=>pedCardHTML(n,geom)).join('')}
