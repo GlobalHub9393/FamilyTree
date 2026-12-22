@@ -238,7 +238,7 @@ html,body{overflow-x:hidden}
 }
 
 .elderCard.sel{outline:6px solid #c9a45c;outline-offset:3px;background:#fdf3d3}
-/* Pedigree tree (tree v15): Ancestry-style horizontal pedigree, Heritage UI.
+/* Pedigree tree (tree v16): Ancestry-style horizontal pedigree, Heritage UI.
    Native scroll both axes — no pan/zoom transform, no ghosting. */
 .pedWrap{max-width:1200px;margin:0 auto;box-sizing:border-box}
 .pedHelp{font-size:21px;font-weight:bold;line-height:1.4;background:#fdf3d3;border:3px double var(--gold);border-radius:8px;padding:16px 18px;margin:14px 0}
@@ -254,8 +254,11 @@ html,body{overflow-x:hidden}
 .pedCrumbs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:18px}
 .pedCrumbs button{min-height:52px;font-size:18px;font-weight:bold;padding:8px 16px;border-radius:999px;background:#fff9ec}
 .pedCrumbs .pedCrumbSep{color:var(--muted);font-weight:bold}
-.pedScroll{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:3px double var(--gold);border-radius:12px;background:linear-gradient(90deg,#fbf4e0,#f7f0df);max-height:78dvh;scroll-snap-type:x proximity}
+.pedScroll{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;border:3px double var(--gold);border-radius:12px;background:linear-gradient(90deg,#fbf4e0,#f7f0df);max-height:78dvh;scroll-snap-type:x proximity}
 .pedInner{position:relative;margin:0 auto}
+.pedScroll.pinching{scroll-snap-type:none;cursor:grabbing}
+.pedScroll.pinching .pedInner{will-change:transform}
+.pedScroll.pinching .pedCard{box-shadow:none}
 .pedLinks{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:visible}
 .pedColHead{position:absolute;top:0;z-index:3;text-align:center;font-size:19px;font-weight:bold;color:var(--ink);background:#f3ead2;border-bottom:3px double var(--line);padding:10px 4px;box-sizing:border-box;scroll-snap-align:start}
 .pedCard{position:absolute;z-index:2;box-sizing:border-box;border:3px solid var(--green);border-radius:12px;background:#fffdf4;box-shadow:0 2px 6px #775d3226;overflow:visible}
@@ -551,7 +554,7 @@ function elderTree(){
   const sideWord=side==='sch'?'Dad':'Mom';
   main.innerHTML=`<div class="elderTree"><svg class="elderLinks" aria-hidden="true"></svg>
   <div class="eyebrow">Our family trees</div><h2>The ${sideName(side)} Family</h2>
-  <p class="elderHelp">Scroll down. Tap a name to see their family. <span style="font-size:14px;font-weight:normal">(tree v15)</span></p>
+  <p class="elderHelp">Scroll down. Tap a name to see their family. <span style="font-size:14px;font-weight:normal">(tree v16)</span></p>
   ${pedViewToggleHTML()}
   <div class="branchSwitch" role="group" aria-label="Choose family branch">
     <button class="${side==='sch'?'active-sch':''}" onclick="go('tree','sch')">Schreiner side</button>
@@ -636,7 +639,7 @@ showOnTree=function(k,id){
   requestAnimationFrame(()=>{const sc=document.querySelector('.pedScroll');
     if(sc){sc.scrollLeft=0;sc.scrollTop=0}pulsePerson(id)});
 };
-/* Pedigree tree (tree v15) — Ancestry-style horizontal pedigree in the
+/* Pedigree tree (tree v16) — Ancestry-style horizontal pedigree in the
    Heritage UI. Focus person at left, parents/grandparents/... in columns
    to the right, elbow connectors, native scroll both axes (no custom
    pan/zoom transform, so no ghosting). Scroll list stays as List view. */
@@ -806,6 +809,106 @@ function pedSetZoom(i,keepPlace){
 }
 function pedZoom(d){pedFitBox=false;pedSetZoom(pedScaleIdx+d,true)}
 function pedTextSize(d){pedZoom(d)}
+/* v16 pinch zoom (Tj, Dec 22): two-finger pinch on the pedigree chart.
+   Transform preview during the gesture, snap to a layout zoom level on
+   release — crisp text, no ghosting, focal point stays under fingers. */
+function pedNearestZoomIdx(s){
+  let best=0,bd=1e9;
+  PED_ZOOMS.forEach((z,i)=>{const d=Math.abs(Math.log(z/s));if(d<bd){bd=d;best=i}});
+  return best;
+}
+function installPedPinch(){
+  const sc=document.querySelector('.pedScroll');
+  const inner=sc&&sc.querySelector('.pedInner');
+  if(!sc||!inner||sc.dataset.pinch) return;
+  sc.dataset.pinch='1';
+  const pts=new Map();
+  let pinch=null,suppressClickUntil=0;
+  const mid=()=>{const a=[...pts.values()];
+    return {x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,
+            d:Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))}};
+  const label=document.querySelector('.pedZoomPct');
+  function begin(){
+    const m=mid(),r=sc.getBoundingClientRect();
+    const lx=m.x-r.left-sc.clientLeft,ly=m.y-r.top-sc.clientTop;
+    pinch={d0:m.d,scale0:PED_ZOOMS[pedScaleIdx],ratio:1,
+           fx:sc.scrollLeft+lx,fy:sc.scrollTop+ly,lx,ly,
+           W0:inner.offsetWidth,H0:inner.offsetHeight};
+    inner.style.transformOrigin=pinch.fx+'px '+pinch.fy+'px';
+    sc.classList.add('pinching');
+  }
+  function move(){
+    const m=mid(),r=sc.getBoundingClientRect();
+    const lx=m.x-r.left-sc.clientLeft,ly=m.y-r.top-sc.clientTop;
+    const lo=PED_ZOOMS[0]/pinch.scale0,hi=PED_ZOOMS[PED_ZOOMS.length-1]/pinch.scale0;
+    pinch.ratio=Math.max(lo,Math.min(hi,m.d/pinch.d0));
+    pinch.lx=lx;pinch.ly=ly;
+    inner.style.transform='scale('+pinch.ratio+')';
+    /* transform-origin point stays fixed in layout coords, so shifting
+       scroll by the midpoint movement keeps it under the fingers */
+    sc.scrollLeft=pinch.fx-lx;
+    sc.scrollTop=pinch.fy-ly;
+    if(label)label.textContent=Math.round(pinch.scale0*pinch.ratio*100)+'%';
+  }
+  function end(){
+    if(!pinch)return;
+    const p=pinch;pinch=null;
+    sc.classList.remove('pinching');
+    inner.style.transform='';inner.style.transformOrigin='';
+    suppressClickUntil=performance.now()+500;
+    const idx=pedNearestZoomIdx(p.scale0*p.ratio);
+    pedFitBox=false;
+    if(idx===pedScaleIdx){
+      sc.scrollLeft=p.fx-p.lx;sc.scrollTop=p.fy-p.ly;
+      if(label)label.textContent=pedZoomPct();
+      return;
+    }
+    pedScaleIdx=idx;
+    try{sessionStorage.setItem('pedZoomIdx',String(idx))}catch(e){}
+    render();
+    requestAnimationFrame(()=>{
+      const s2=document.querySelector('.pedScroll');
+      const i2=s2&&s2.querySelector('.pedInner');
+      if(!s2||!i2)return;
+      /* layout geometry is not perfectly linear; scale the focal point
+         by the chart size change on each axis */
+      s2.scrollLeft=p.fx*(i2.offsetWidth/p.W0)-p.lx;
+      s2.scrollTop=p.fy*(i2.offsetHeight/p.H0)-p.ly;
+    });
+  }
+  sc.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse')return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){
+      for(const id of pts.keys()){try{sc.setPointerCapture(id)}catch(err){}}
+      begin();
+    }
+  });
+  sc.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pts.size>=2){e.preventDefault();move()}
+  },{passive:false});
+  const finish=e=>{
+    if(!pts.has(e.pointerId))return;
+    pts.delete(e.pointerId);
+    if(pinch&&pts.size<2)end();
+  };
+  sc.addEventListener('pointerup',finish);
+  sc.addEventListener('pointercancel',finish);
+  sc.addEventListener('click',e=>{
+    if(performance.now()<suppressClickUntil){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  },true);
+  for(const ev of ['gesturestart','gesturechange','gestureend'])
+    sc.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  sc.addEventListener('wheel',e=>{
+    if(!e.ctrlKey)return;
+    e.preventDefault();
+    pedZoom(e.deltaY<0?1:-1);
+  },{passive:false});
+}
 function pedFit(){
   /* Largest zoom whose whole chart fits the visible box, width
      and height (v12 fit width only, so the tree still scrolled). */
@@ -860,7 +963,7 @@ function pedigreeTree(){
   const allIds=Object.keys(P).sort(birthSort);
   main.innerHTML=`<div class="pedWrap emph-${pedEmphasis}">
   <div class="eyebrow">Our family trees</div><h2>${esc(displayName(pedFocus))}’s Family Tree</h2>
-  <p class="pedHelp">Swipe sideways to go further back. Use − / + to zoom, or Fit to see the whole tree. Tap a name once to select them, tap again to open their page. <span style="font-size:14px;font-weight:normal">(tree v15)</span></p>
+  <p class="pedHelp">Swipe sideways to go further back. Pinch to zoom in or out, use − / + , or Fit to see the whole tree. Tap a name once to select them, tap again to open their page. <span style="font-size:14px;font-weight:normal">(tree v16)</span></p>
   ${pedViewToggleHTML()}
   <div class="branchSwitch" role="group" aria-label="Choose family branch">
     <button class="${side==='sch'?'active-sch':''}" onclick="pedBranch('sch')">Schreiner side</button>
@@ -892,7 +995,7 @@ function pedigreeTree(){
   <div class="elderViewToggle"><button onclick="go('bios','${side}');filter='${side}';render()">Read ${sideName(side)} biographies →</button></div>
   ${side==='sch'?`<p class="note">Our family is still growing here. Leah, Jenna, Kerri and Kurt have children whose names have not yet been added. <a href="tel:+16096809310">Please share any missing details with TJ.</a></p>`:''}
   </div>`;
-  requestAnimationFrame(()=>{drawPedMinimap();
+  requestAnimationFrame(()=>{installPedPinch();drawPedMinimap();
     if(pedScrollTarget){const sc=document.querySelector('.pedScroll');
       const t=nodes.find(n=>n.id===pedScrollTarget)||root;
       if(sc){sc.scrollLeft=0;sc.scrollTop=Math.max(0,(root.cy+t.cy)/2-sc.clientHeight/2)}
