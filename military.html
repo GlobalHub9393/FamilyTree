@@ -1,4 +1,13 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Military Service — Our Family History</title><style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Military Service — Our Family History</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#47533b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Family">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<style>
 :root{--paper:#f7f0df;--ink:#362b22;--muted:#705f4e;--line:#b7a17e;--green:#47533b;--gold:#9b7541;--burgundy:#6e2f35}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:#e7d9bd;font:18px Georgia,'Times New Roman',serif;line-height:1.55}
 a{color:var(--green)}h1,h2,h3{line-height:1.15;font-weight:normal;margin:.5em 0}h1{font-size:clamp(2.2rem,6vw,3.8rem)}h2{font-size:clamp(1.6rem,4vw,2.3rem)}h3{font-size:1.35rem}
@@ -104,6 +113,14 @@ a{text-underline-offset:3px}
  .pedTools button{flex:1 1 44%}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style><style id="pwa-css">
+/* PWA phone-app 2026-12-23 */
+html{-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:none}
+#tabbar{padding-bottom:env(safe-area-inset-bottom)}
+#moreSheet button{min-height:56px;font-size:18px}
+.installHelp{font-size:16px;line-height:1.45;padding:10px 14px;color:var(--muted,#54402c)}
+@media(display-mode:standalone){.foot{display:none}body{padding-top:env(safe-area-inset-top)}}
 </style></head><body><div class="shell">
 <header class="top"><a class="brand" href="index.html">❦ Our Family History ❦</a></header>
 <main>
@@ -264,11 +281,14 @@ tlRender();
 <p class="note" style="text-align:center;margin-top:28px">Records compiled December 2026 from family documents, Pennsylvania veterans' compensation files, pension and muster records, and VA listings. Corrections and additions are welcome — especially unit names, photographs in uniform, and discharge papers.</p>
 </main>
 <footer class="foot">Preserving the stories of our family.<br><a href="index.html">Home</a> · <a href="https://drive.google.com/drive/folders/1kHZ4fvyEtRQjLDvHPValClUTZba8oIEe" target="_blank" rel="noopener">Family photos &amp; documents archive (Google Drive)</a></footer>
-<nav id="tabbar" aria-label="Main navigation">
-<a href="index.html"><span class="tic">⌂</span>Home</a>
-<a href="index.html#tree"><span class="tic">❦</span>Trees</a>
-<a href="index.html#bios"><span class="tic">☰</span>People</a>
-<a href="index.html#gallery"><span class="tic">▣</span>Gallery</a>
-<a href="immigration.html"><span class="tic">⚓</span>Arrivals</a> <a href="military.html" class="active" aria-current="page"><span class="tic">✦</span>Military</a>
-</nav>
-</div></body></html>
+<nav id="tabbar" aria-label="Main navigation"><a href="index.html"><span class="tic">⌂</span>Home</a><a href="index.html#tree"><span class="tic">❦</span>Tree</a><a href="index.html#bios"><span class="tic">☰</span>People</a><a href="index.html#ask"><span class="tic">?</span>Ask</a><a href="index.html#gallery"><span class="tic">•••</span>More</a></nav>
+</div><script id="pwa-reg">
+(function(){
+ if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+ var deferred=null;
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;var b=document.getElementById('installBtn');if(b)b.hidden=false});
+ window.installFamilyApp=function(){if(deferred){deferred.prompt();deferred.userChoice.then(function(){deferred=null;var b=document.getElementById('installBtn');if(b)b.hidden=true})}else{alert('To add this app: tap Share, then "Add to Home Screen".')}};
+ var h=(location.hash||'').replace('#','');
+ if(['tree','bios','ask','gallery','records','timeline','home'].indexOf(h)>-1&&typeof go==='function'){try{go(h==='tree'?'tree':h,typeof side!=='undefined'?side:undefined)}catch(e){}}
+})();
+</script></body></html>
