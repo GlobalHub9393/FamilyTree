@@ -99,6 +99,16 @@ body{background:#e9dcc0;background-image:radial-gradient(#cbb98f33 1px,transpare
 #tabbar a{color:#f3e9d2!important}
 #tabbar a.active{background:var(--red)!important;color:#fff!important}
 @media(max-width:560px){.tlList li::before{left:-29px}.hero{padding:26px 16px 20px;border-radius:14px}.hero::before{letter-spacing:.35em;font-size:.75rem}}
+
+/* branch colors */
+#list li[data-branch="schreiner"]{border-left:8px solid #a63a2e}
+#list li[data-branch="dugas"]{border-left:8px solid #d98a7e}
+#list li[data-branch="caswell"]{border-left:8px solid #2f5d3a}
+#list li[data-branch="vittor"]{border-left:8px solid #7fb069}
+.tlFilters button[data-f="schreiner"]{border-color:#a63a2e}.tlFilters button[data-f="dugas"]{border-color:#d98a7e}
+.tlFilters button[data-f="caswell"]{border-color:#2f5d3a}.tlFilters button[data-f="vittor"]{border-color:#7fb069}
+.branchColors{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:12px auto;font-size:.95rem}
+.branchColors .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
 </style></head><body><div class="shell">
 <header class="top"><a class="brand" href="index.html">★ Our Family History ★</a></header>
 <main>
@@ -111,7 +121,7 @@ body{background:#e9dcc0;background-image:radial-gradient(#cbb98f33 1px,transpare
 <div class="tlFilters" role="group" aria-label="Filter by branch">
 <button class="act" data-f="all">All branches</button><button data-f="caswell">Caswell</button><button data-f="schreiner">Schreiner</button><button data-f="dugas">Dugas</button><button data-f="vittor">Vittor</button></div>
 <p class="tlCount" id="count"></p>
-<ol class="tlList" id="list"><li data-branch="caswell"><div class="tlDate">by 1643? <span class="tag likely">Probable</span> <span class="tag">Caswell — Colonial / New Jersey</span></div><div class="tlTitle">Thomas Caswell in Taunton, Massachusetts</div><div class="tlWho">Thomas Caswell (possible ancestor)</div><p>If our Caswells descend from the Taunton line, the branch crossed from England around 1640. That link to William R. is not yet proven — treat this as a lead, not a fact.</p></li>
+<div class="branchColors" aria-label="Branch colors"><span><span class="dot" style="background:#a63a2e"></span>Schreiner — German red</span><span><span class="dot" style="background:#d98a7e"></span>Dugas — lighter red</span><span><span class="dot" style="background:#2f5d3a"></span>Caswell — green</span><span><span class="dot" style="background:#7fb069"></span>Vittor — lighter Italian green</span></div><ol class="tlList" id="list"><li data-branch="caswell"><div class="tlDate">by 1643? <span class="tag likely">Probable</span> <span class="tag">Caswell — Colonial / New Jersey</span></div><div class="tlTitle">Thomas Caswell in Taunton, Massachusetts</div><div class="tlWho">Thomas Caswell (possible ancestor)</div><p>If our Caswells descend from the Taunton line, the branch crossed from England around 1640. That link to William R. is not yet proven — treat this as a lead, not a fact.</p></li>
 <li data-branch="caswell"><div class="tlDate">c. 1817 <span class="tag confirmed">Proven</span> <span class="tag">Caswell — Colonial / New Jersey</span></div><div class="tlTitle">William R. Caswell born in Vermont</div><div class="tlWho"><a href="index.html#bio=@I282839230642@">William R. Caswell</a></div><p>The earliest Caswell we can prove was born in Vermont about 1817, with one parent born in New Hampshire. By then the family was already American — no Caswell immigrant in the 1800s.</p></li>
 <li data-branch="schreiner"><div class="tlDate">2 Aug 1847 <span class="tag likely">Probable</span> <span class="tag">Schreiner — German</span></div><div class="tlTitle">Anna Catharina Bohn arrives Baltimore</div><div class="tlWho"><a href="index.html#bio=@I282838502068@">Anna Catharina Bohn</a> · <a href="index.html#bio=@I282837011227@">Bernard Threnhauser</a></div><p>The Threnhauser/Bohn family came from Germany via Le Havre to Baltimore in 1847. Bernard was a child on that crossing.</p></li>
 <li data-branch="schreiner"><div class="tlDate">by c. 1848 <span class="tag likely">Probable</span> <span class="tag">Schreiner — German</span></div><div class="tlTitle">Opfermanns reach Pennsylvania</div><div class="tlWho"><a href="index.html#bio=@I282842805584@">Valentine Opfermann</a> & <a href="index.html#bio=@I282842805585@">Mary Opfermann</a> · <a href="index.html#bio=@I282837011228@">Catharine Opfermann</a></div><p>Valentine and Mary Opfermann left Prussia and were in Pennsylvania by about 1848. Their exact ship and hometown are still unknown.</p></li>
