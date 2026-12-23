@@ -1262,7 +1262,7 @@ function askPage(){
  +'<p class="askScope">Answers are counted from <b>'+esc(displayName(viewer))+'</b> — the name at the top. Change “Who’s viewing?” and the answers change too.</p></div>'
  +'<div class="askBox"><input id="askInput" type="text" placeholder="How many relatives served in the military?" value="'+esc(askQ)+'" onkeydown="if(event.key===\'Enter\')askSubmit()" aria-label="Ask a question about the family"><button class="primary" onclick="askSubmit()">Ask</button></div>'
  +'<div class="askChips">'+askChips()+'</div><div id="askResult"></div>'
- +'<p class="muted">Try: “Who lived in Pittsburgh?” · “Who was born in the 1890s?” · “What are the most common surnames?” · “How old were people when they married?”</p></section>';
+ +'<p class="muted">Try: “Who is Grace Beiml?” · “When did the Schreiners come over?” · “Who lived in Pittsburgh?” · “Who was born in the 1890s?” · “What are the most common surnames?” · “How old were people when they married?”</p></section>';
  askRenderResult()}
 function askHomeSection(){
  return '<section class="askHome"><div class="eyebrow">Ask the Family</div><h2>Questions about our family</h2>'
@@ -1291,6 +1291,211 @@ function recordsPage(){
   <div class="links" style="margin:12px 0">${types.map(t=>`<button style="min-height:52px;font-size:17px;${recType===t?'background:#47533b;color:#fff':''}" onclick="recFilter('${t}')">${t==='all'?'All records':esc(t)}</button>`).join('')}</div>
   <div id="recList">${recRows()}</div>`;
 }
+
+
+
+/* Ask the Family v2 — free-question parsing, person lookup, follow-ups.
+   Client-side only. Wraps the original statistical answerer. */
+const askBaseAnswer=askAnswer;
+let askCtx={person:null,topic:null,lastQ:''};
+const ASK_IMMIGRATION=[
+ {label:'Caswell family',when:'Colonial era — Taunton, Massachusetts by 1643',conf:'Probable',branch:'Caswell',sub:'Thomas Caswell line; link to William R. unproven'},
+ {label:'William R. Caswell',when:'Born Vermont c.1817',conf:'Proven',branch:'Caswell',sub:'Earliest proven Caswell; parents unknown'},
+ {label:'Anna Catharina Bohn',when:'Baltimore arrival 1847',conf:'Proven',branch:'Schreiner',sub:'With Bohn family from Wahlen, Odenwald'},
+ {label:'Valentine & Mary Opfermann',when:'In Pennsylvania by c.1848',conf:'Probable',branch:'Schreiner',sub:'From Prussia; town unknown'},
+ {label:'Ludwig Schreiner',when:'1886–88, from Lam, Bavaria',conf:'Proven',branch:'Schreiner',sub:'Naturalization says Baltimore c.1886; manifest age fits c.1888'},
+ {label:'Andrew Bucko',when:'c.1890, from Spiš',conf:'Probable',branch:'Dugas',sub:'Pittsburgh Slovak centenarian identification not yet proven'},
+ {label:'Grace Beiml (Crescenz Beimel)',when:'19 July 1893, Bremen → New York, SS Dresden',conf:'Probable',branch:'Schreiner',sub:'As “Crescenz Bäumle,” age 21'},
+ {label:'Maria Melyuh (Mary Meluch)',when:'1900 or 1906, from Meretice',conf:'Date unknown',branch:'Dugas',sub:'Census years conflict'},
+ {label:'Antonio Santangelo',when:'18 April 1903, from Maddaloni',conf:'Proven',branch:'Vittor',sub:'Arrived on Gallia'},
+ {label:'Anna Turcan',when:'In America by 1906',conf:'Date unknown',branch:'Dugas',sub:'Crossing not yet found'},
+ {label:'Caterina Fusco Santangelo',when:'15 May 1907, from Maddaloni',conf:'Proven',branch:'Vittor',sub:'Arrived on Italia, joining Antonio in Plainfield'},
+ {label:'Casto & Rosa DiGianvittorio',when:'After their 1908 marriage in Italy',conf:'Probable',branch:'Vittor',sub:'Exact crossings still to find'},
+ {label:'Emerich Joseph Dugas',when:'In Pittsburgh by 1911',conf:'Date unknown',branch:'Dugas',sub:'Birthplace and crossing not yet found'}];
+function askNorm(s){return ' '+String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' '}
+function askFindPeople(q){
+ const nq=askNorm(q);let hits=[];
+ for(const p of data.people){
+  const names=[name(p.id),p.name,...((typeof searchAliases!=='undefined'&&searchAliases[p.id])||[])];let best=0;for(const cand of names){const nm=askNorm(cand).trim();if(!nm)continue;
+  const parts=nm.split(' ').filter(x=>x.length>2&&!['the','von','van'].includes(x));
+  let score=0;
+  if(nq.includes(' '+nm+' '))score=100;
+  else if(parts.length>=2&&parts.every(x=>nq.includes(' '+x+' ')))score=80;
+  else if(parts.length&&nq.includes(' '+parts[0]+' ')&&parts[parts.length-1]&&nq.includes(' '+parts[parts.length-1]+' '))score=70;
+  if(score>best)best=score;}
+  if(best)hits.push({id:p.id,score:best});
+ }
+ hits.sort((a,b)=>b.score-a.score||(bYear(P[a.id])||9999)-(bYear(P[b.id])||9999));
+ // dedupe same display name keep all (ambiguity is useful)
+ return hits.slice(0,8);
+}
+function askPersonCard(id){
+ const p=P[id],b=evt(p,'BIRT'),d=evt(p,'DEAT');
+ const ps=unique(parents[id]||[]),cs=unique(children[id]||[]),ss=unique(spouses[id]||[]);
+ const bits=[relation(id)];
+ if(!living.has(id)&&b&&(b.date||b.place))bits.push('Born '+[b.date,b.place].filter(Boolean).join(', '));
+ if(ps.length)bits.push('Parents: '+ps.map(name).join(' and '));
+ if(ss.length)bits.push('Spouse: '+ss.map(name).join('; '));
+ if(cs.length)bits.push(cs.length+' recorded '+(cs.length===1?'child':'children'));
+ if(!living.has(id)&&d&&(d.date||d.place))bits.push('Died '+[d.date,d.place].filter(Boolean).join(', '));
+ const mil=ASK_MILITARY.find(m=>m.id===id);
+ if(mil)bits.push('Military: '+mil.service);
+ return{title:name(id),answer:bits.join('. ')+'.',
+  list:[...ps.map(x=>askRow(x,'Parent · '+years(x))),...ss.map(x=>askRow(x,'Spouse · '+years(x))),...cs.slice(0,12).map(x=>askRow(x,'Child · '+years(x)))],
+  note:'Tap the name in a list, or ask a follow-up like “Who were her parents?” or “How is he related to me?”',
+  followups:[['Who were their parents?','parents'],['Who were their children?','children'],['How are they related to me?','related'],['Did they serve in the military?','military-person']]};
+}
+function askClarify(title,question,options){
+ return{title,answer:question,list:[],note:'Pick one — or type your own question.',
+  followups:options};
+}
+function askAnswerSmart(qRaw){
+ const q=askNorm(qRaw),viewerName=displayName(viewer);
+ // follow-up pronouns / short follow-ups use context person
+ const pronoun=/\b(he|she|they|him|her|them|their|his|hers)\b/.test(q);
+ let peopleHits=askFindPeople(qRaw);
+ let personId=null;
+ if(peopleHits.length===1)personId=peopleHits[0].id;
+ else if(peopleHits.length>1&&peopleHits[0].score>peopleHits[1].score)personId=peopleHits[0].id;
+ else if(pronoun&&askCtx.person)personId=askCtx.person;
+ // Ambiguous person
+ if(peopleHits.length>1&&peopleHits[0].score===peopleHits[1].score&&/\b(who|when|where|how|did|was|parents|children|born|died|related)\b/.test(q)){
+  const opts=peopleHits.slice(0,5).map(h=>[name(h.id)+' ('+years(h.id)+')','person:'+h.id]);
+  return askClarify('Which person do you mean?','There is more than one match for that name. Which one?',opts);
+ }
+ // Immigration — curated crossings
+ if(/\b(immigrat\w*|came over|came to america|came here|arrived|arrival|crossing|when did .* come|coming to america)\b/.test(q)){
+  let list=ASK_IMMIGRATION;
+  for(const br of ['schreiner','dugas','caswell','vittor'])if(q.includes(' '+br+' ')||q.includes(' '+br+'s '))list=list.filter(x=>x.branch.toLowerCase()===br);
+  if(/\bfirst\b/.test(q))list=list.slice(0,3);
+  if(/\blast|latest|most recent\b/.test(q))list=list.slice(-3);
+  askCtx.topic='immigration';
+  return{title:'Coming to America',answer:list.length+' crossings '+(list.length===ASK_IMMIGRATION.length?'in chronological order':'matching that branch')+'. Caswells were here first (colonial), then Schreiner Germans 1847–1893, Dugas Slovaks c.1890–1911, and Vittor Italians from 1903.',
+   list:list.map(x=>({label:x.label+' — '+x.when,sub:x.branch+' · '+x.conf+' · '+x.sub})),
+   note:'Full page: Coming to America (immigration.html). Proven = record found; Probable = strong match, not certain.',
+   followups:[['Schreiner crossings','When did the Schreiners come over?'],['Dugas crossings','When did the Dugas family come over?'],['Caswell crossings','When did the Caswells come over?'],['Vittor crossings','When did the Vittor family come over?']]};
+ }
+ // Ambiguous oldest
+ if(/\boldest\b/.test(q)&&!/\b(ancestor|born|lived|living|person|relative)\b/.test(q)){
+  return askClarify('Oldest — which way?','Do you mean earliest-born ancestor, longest-lived, or oldest living relative?',
+   [['Earliest-born ancestor','Who is my oldest ancestor?'],['Longest lived','Who lived the longest?'],['Oldest living','Who is the oldest living relative?']]);
+ }
+ if(/\boldest living\b/.test(q)){
+  const list=[...living].filter(id=>bYear(P[id])).sort((a,b)=>bYear(P[a])-bYear(P[b]));
+  return{title:'Oldest living relatives',answer:list.length?'The oldest living relatives with a recorded birth year:':'No living birth years recorded.',
+   list:list.slice(0,10).map(id=>askRow(id,'born '+bYear(P[id])+' · '+relation(id))),note:'Living people only, from recorded birth years.'};
+ }
+ // Relationship between two people (not 'related to me')
+ if(peopleHits.length>=2&&!/related to me/.test(q)&&/\b(related|relationship|connect\w*)\b/.test(q)){
+  const a=peopleHits[0].id,b=peopleHits[1].id;
+  const r=bloodRel(a,b);
+  return{title:'How are they related?',answer:name(a)+' and '+name(b)+': '+(r?name(b)+' is '+name(a)+'’s '+r+'.':'no blood relationship found in this tree (they may connect by marriage).'),
+   list:[askRow(a,relation(a)+' · '+years(a)),askRow(b,relation(b)+' · '+years(b))],note:'From the relationships recorded in this tree.'};
+ }
+ // Person-specific questions
+ if(personId){
+  askCtx.person=personId;
+  const p=P[personId],b=evt(p,'BIRT'),d=evt(p,'DEAT');
+  if(/\b(parents|mother|father|mom|dad)\b/.test(q)&&/\b(who|what)\b/.test(q)){
+   const ps=unique(parents[personId]||[]);
+   return{title:'Parents of '+name(personId),answer:ps.length?name(personId)+'’s recorded parents are '+ps.map(name).join(' and ')+'.':'No parents recorded for '+name(personId)+' yet.',
+    list:ps.map(x=>askRow(x,relation(x)+' · '+years(x))),note:'From this tree.',
+    followups:[['Tell me about '+name(personId),'person:'+personId]]};
+  }
+  if(/\b(children|kids|sons|daughters)\b/.test(q)&&/\b(who|how many|what)\b/.test(q)){
+   const cs=unique(children[personId]||[]);
+   return{title:'Children of '+name(personId),answer:name(personId)+' has '+cs.length+' recorded '+(cs.length===1?'child':'children')+'.',
+    list:cs.map(x=>askRow(x,relation(x)+' · '+years(x))),note:'Only children recorded in this tree.'};
+  }
+  if(/\b(related to me|my relation|how.*related)\b/.test(q)){
+   return{title:'Relationship to you',answer:name(personId)+' — '+relation(personId)+' (counted from '+viewerName+').',
+    list:[askRow(personId,years(personId))],note:'Change “Who’s viewing?” at the top and this changes too.'};
+  }
+  if(/\b(military|served|veteran|soldier|army|navy|war)\b/.test(q)){
+   const mil=ASK_MILITARY.find(m=>m.id===personId);
+   const draft=ASK_DRAFT.includes(name(personId));
+   return{title:'Military — '+name(personId),answer:mil?name(personId)+' has confirmed service: '+mil.service+'.':draft?name(personId)+' registered for the draft, but no confirmed service has been found — registration alone is not service.':'No confirmed military service found for '+name(personId)+' in the family dossiers.',
+    list:[askRow(personId,relation(personId)+' · '+years(personId))],note:'See the Military Service page for dossiers and battles.'};
+  }
+  if(/\b(when|where).*\bborn\b|\bbirth\b/.test(q)){
+   return{title:'Birth — '+name(personId),answer:living.has(personId)?name(personId)+' is living; birth details are kept brief here.':name(personId)+' was born '+([b?.date,b?.place].filter(Boolean).join(', ')||'— date/place not recorded')+'.',
+    list:[askRow(personId,relation(personId)+' · '+years(personId))],note:'From recorded birth event.'};
+  }
+  if(/\b(when|where).*\bdied\b|\bdeath\b|\bhow old\b/.test(q)){
+   const age=askAge(personId);
+   return{title:'Death — '+name(personId),answer:living.has(personId)?name(personId)+' is living.':name(personId)+' died '+([d?.date,d?.place].filter(Boolean).join(', ')||'— not recorded')+(age!=null?', aged about '+age:'')+'.',
+    list:[askRow(personId,relation(personId)+' · '+years(personId))],note:'Age from birth/death years.'};
+  }
+  if(/\b(who is|who was|tell me about|about)\b/.test(q)||q.trim().split(' ').length<=4){
+   return askPersonCard(personId);
+  }
+ }
+ // Comparison questions
+ if(/\b(women|men|female|male)\b/.test(q)&&/\b(live longer|longer|life expectancy|average)\b/.test(q)){
+  const r=askBaseAnswer('What is the average life expectancy?');
+  r.answer='By sex: '+(r.list.find(x=>x.label==='Women')?.sub||'women —')+' for women; '+(r.list.find(x=>x.label==='Men')?.sub||'men —')+' for men. '+r.answer;
+  r.followups=[['Schreiner vs Caswell?','Compare Schreiner and Caswell life expectancy'],['Born in the 1800s?','What was life expectancy for people born in the 1800s?']];
+  return r;
+ }
+ if(/\b(compare|versus|vs)\b/.test(q)&&/\b(schreiner|caswell)\b/.test(q)){
+  const r=askBaseAnswer('What is the average life expectancy?');
+  r.title='Schreiner vs Caswell — life expectancy';
+  r.followups=[['Women vs men?','Did women live longer than men?']];
+  return r;
+ }
+ // Vague how many
+ if(/^\s*how many\s*\??\s*$/.test(qRaw.toLowerCase())||q.trim()==='how many'){
+  return askClarify('How many what?','How many relatives, ancestors, cousins, children — or people who served?',
+   [['Relatives','How many relatives do I have in the tree?'],['Ancestors','How many ancestors do I have?'],['Served in military','How many people related to me served in the military?'],['Immigrants','When did everyone come over?']]);
+ }
+ // Delegate statistics etc. to original, add follow-ups
+ const r=askBaseAnswer(qRaw);
+ if(r.title==='Ask the Family'&&!(r.list&&r.list.length)){
+  // Couldn't answer — ask a clarifying question with concrete options
+  return askClarify('I need a little more to go on','I could not answer that from the tree yet. Were you asking about a person, military service, immigration, or family statistics?',
+   [['A person — try a full name','Who is Ludwig Schreiner?'],['Military service','How many people related to me served in the military?'],['Immigration','When did everyone come over?'],['Life expectancy','What is the average life expectancy?'],['Oldest ancestor','Who is my oldest ancestor?']]);
+ }
+ if(!r.followups){
+  if(/military/i.test(r.title))r.followups=[['Who served in the Civil War?','Who served in the Civil War?'],['When did everyone come over?','When did everyone come over?']];
+  else if(/life expectancy/i.test(r.title))r.followups=[['Women vs men?','Did women live longer than men?'],['Who lived longest?','Who lived the longest?']];
+  else if(/born/i.test(r.title))r.followups=[['Immigrants?','Who were the immigrants born outside the United States?'],['When did they come over?','When did everyone come over?']];
+ }
+ // Civil War filter on military list
+ if(/\bcivil war\b/.test(q)&&/military/i.test(r.title)){
+  r.list=r.list.filter(x=>/civil war/i.test(x.sub||''));
+  r.answer=r.list.length+' relatives have confirmed Civil War service.';
+  r.title='Civil War service';
+ }
+ return r;
+}
+function askFollow(action){
+ if(action.startsWith('person:')){const id=action.slice(7);askCtx.person=id;askResult=askPersonCard(id);askRenderResult();return}
+ if(action==='parents'&&askCtx.person){askResult=askAnswerSmart('Who were the parents of '+name(askCtx.person)+'?');askRenderResult();return}
+ if(action==='children'&&askCtx.person){askResult=askAnswerSmart('Who were the children of '+name(askCtx.person)+'?');askRenderResult();return}
+ if(action==='related'&&askCtx.person){askResult=askAnswerSmart('How is '+name(askCtx.person)+' related to me?');askRenderResult();return}
+ if(action==='military-person'&&askCtx.person){askResult=askAnswerSmart('Did '+name(askCtx.person)+' serve in the military?');askRenderResult();return}
+ askSubmit(action);
+}
+// Override render to include follow-up buttons
+const askBaseRender=askRenderResult;
+askRenderResult=function(){
+ askBaseRender();
+ const el=document.getElementById('askResult');
+ if(el&&askResult&&askResult.followups&&askResult.followups.length){
+  const div=document.createElement('div');div.className='askChips';div.style.marginTop='12px';
+  div.innerHTML='<span style="align-self:center;font-weight:bold">Follow up:</span>'+askResult.followups.map(([label,action])=>'<button onclick="askFollow(\''+String(action).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">'+esc(label)+'</button>').join('');
+  el.appendChild(div);
+ }
+};
+// Override submit to use smart answerer
+askSubmit=function(q){
+ askQ=(q!=null?q:document.getElementById('askInput')?.value||'').trim();if(!askQ)return;
+ const input=document.getElementById('askInput');if(input)input.value=askQ;
+ askCtx.lastQ=askQ;
+ try{askResult=askAnswerSmart(askQ)}catch(e){askResult=askBaseAnswer(askQ)}
+ askRenderResult();
+ document.getElementById('askResult')?.scrollIntoView({behavior:'smooth',block:'start'});
+};
 
 function render(){nav();syncTabs();main.classList.remove('page-in');void main.offsetWidth;main.classList.add('page-in');({home,tree,bios,bio,gallery,timeline,archives,notebook,ask:askPage,records:recordsPage}[page]||home)()}render();
 </script><style>#familyNews{max-width:560px;width:calc(100% - 32px);border:1px solid #b7a17e;border-radius:12px;background:#f7efdf;color:#362b22;padding:24px;font:17px/1.5 Georgia;box-shadow:0 12px 60px #0004}#familyNews::backdrop{background:#231b15aa}#familyNews a,#familyNews button{display:inline-block;margin:6px 0;color:#47533b}#familyNews h2{margin:8px 0}#familyNews ul{padding-left:22px}#familyNews .primary{background:#47533b;color:white;padding:12px;border-radius:6px;text-decoration:none}#familyNewsClose{float:right}</style><dialog id="familyNews"><button id="familyNewsClose" aria-label="Close">✕</button><small>THE FAMILY CHRONICLE · DECEMBER 22, 2026</small><h2>What's New in Our Family History</h2><p>The tree, biographies, records and answers — all updated.</p><ul><li>New pedigree tree: swipe sideways to go further back, tap once to highlight, tap again for their page, zoom out to see the whole tree</li><li><button onclick="newsDialog.close();go('ask')">Ask the Family — how many served? average life expectancy?</button></li><li><button onclick="newsDialog.close();go('records')">Records index — every census, baptism, marriage and military record, searchable</button></li><li>Slovak roots found: Maria Melyuh of Meretice, her parents Michael and Karolina</li><li>Lam parish records: Ludwig's 1872 baptism, Wolfgang and Anna's 1865 marriage</li><li>Catharine Opfermann solved — Kathrine Heyman's real name and parents</li><li><a href="military.html#timeline">New military timeline — 56 moments, 1861–1954, tap a name for their biography</a></li><li><a href="military.html">Battles &amp; campaigns added to all ten service histories, labeled Confirmed, Likely, or Unit present</a></li><li><button onclick="newsDialog.close();go('gallery')">Photo archive — a Drive folder for every person</button></li></ul><button class="primary" onclick="newsDialog.close();go('bios')">Explore the family biographies →</button><p><button id="familyNewsContinue">Continue to the family website</button></p></dialog><script>const newsDialog=document.getElementById('familyNews');function showFamilyNews(){if(!newsDialog.open)newsDialog.showModal()}function markFamilyNews(){try{localStorage.setItem('familyNewsSeen','2026-12-22')}catch{}}newsDialog.addEventListener('close',markFamilyNews);newsDialog.addEventListener('click',e=>{if(e.target.closest('a'))markFamilyNews()});document.getElementById('familyNewsClose').onclick=document.getElementById('familyNewsContinue').onclick=()=>newsDialog.close();try{if(localStorage.getItem('familyNewsSeen')!=='2026-12-22')showFamilyNews()}catch{showFamilyNews()}</script><script>try{const bh=location.hash.match(/^#bio=(.+)$/);if(bh){const nd=document.getElementById('familyNews');if(nd&&nd.open)nd.close();openBio(decodeURIComponent(bh[1]))}}catch(e){}</script></body></html>
