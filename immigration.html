@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coming to America — Our Family History</title><style>
+:root{--paper:#f7f0df;--ink:#362b22;--muted:#705f4e;--line:#b7a17e;--green:#47533b;--gold:#9b7541;--burgundy:#6e2f35}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#e7d9bd;font:18px Georgia,'Times New Roman',serif;line-height:1.55}
+a{color:var(--green)}h1,h2,h3{line-height:1.15;font-weight:normal;margin:.5em 0}h1{font-size:clamp(2.2rem,6vw,3.8rem)}h2{font-size:clamp(1.6rem,4vw,2.3rem)}h3{font-size:1.35rem}
+p{margin:.65em 0}.muted,small{color:var(--muted)}.eyebrow{text-transform:uppercase;letter-spacing:.17em;font-size:.72rem;font-weight:bold}
+.shell{max-width:980px;margin:auto;background:var(--paper);min-height:100vh;box-shadow:0 0 30px #715b3925;padding-bottom:84px}
+.top{text-align:center;padding:20px 18px 14px;border-bottom:3px double var(--line)}
+.brand{font-size:1.5rem;color:var(--ink);text-decoration:none}
+main{padding:clamp(14px,3vw,36px)}.hero{text-align:center;padding:18px 12px 6px}.ornament{color:var(--gold);font-size:1.4rem;letter-spacing:.6em}
+.era{margin:34px 0 6px;text-align:center}.era h2{margin-bottom:2px}
+.card{border:1px solid var(--line);border-top:3px double var(--line);background:#fff9ec;border-radius:4px;padding:20px 22px;margin:16px 0;scroll-margin-top:16px}
+.card h3{margin-top:0;font-size:1.5rem}.cardPhoto{float:right;width:170px;max-width:42%;height:auto;margin:0 0 12px 16px;border:5px solid #e3d4b9;box-shadow:0 2px 4px #775d3240}.cardPhoto figcaption{font-size:.82rem;color:var(--muted);margin-top:6px;line-height:1.35}figure.cardPhoto{padding:0}@media(max-width:560px){.cardPhoto{float:none;display:block;margin:0 auto 12px;max-width:70%}}.service{font-weight:bold;color:var(--green)}
+.cas .service{color:var(--burgundy)}
+.facts{margin:10px 0;padding-left:1.2em}.facts li{margin:.3em 0}
+.note{font-size:.92rem;color:var(--muted)}
+.chipRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-block;border:1px solid var(--line);background:#fcf6e8;border-radius:999px;padding:7px 14px;min-height:40px;text-decoration:none;color:var(--ink);font-size:.95rem}
+.chip:hover,.chip:focus-visible{background:#e8dcc1;outline:2px solid var(--green);outline-offset:2px}
+.draft{border-style:dashed;background:#f3ead2}
+.foot{border-top:3px double var(--line);text-align:center;padding:22px 12px;color:var(--muted);font-size:.9rem}
+#tabbar{display:none}
+@media(max-width:760px){
+ body{font-size:17px}
+ #tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:3px double var(--line);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+ #tabbar a{flex:1;text-align:center;padding:10px 2px;min-height:62px;color:var(--ink);text-decoration:none;font-size:.85rem}
+ #tabbar a .tic{display:block;font-size:1.15rem}
+ #tabbar a.active{background:var(--green);color:#fff}
+}
+
+.battles{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:10px}
+.battles h4{margin:.2em 0 .5em;font-size:1.05rem;font-weight:normal;text-transform:uppercase;letter-spacing:.12em;color:var(--gold)}
+.battles ul{margin:0;padding-left:1.2em}.battles li{margin:.35em 0}
+.tag{display:inline-block;font-size:.72rem;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:middle;background:#fcf6e8}
+.tag.confirmed{color:#fff;background:var(--green);border-color:var(--green)}
+.tag.likely{color:var(--green)}
+.tag.unit{color:var(--muted)}
+.tag.none{color:var(--burgundy)}
+
+.tl{margin:10px 0 6px}
+.tlFilters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tlFilters button,.tlFilters select{min-height:52px;font:inherit;font-size:1rem;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:#fcf6e8;color:var(--ink);cursor:pointer}
+.tlFilters button.act{background:var(--green);color:#fff;border-color:var(--green)}
+.tlFilters select{border-radius:12px;max-width:100%}
+.tlCount{color:var(--muted);font-size:.95rem;margin:4px 0 10px}
+.tlList{list-style:none;margin:0;padding:0 0 0 22px;border-left:3px solid var(--line);position:relative}
+.tlList li{position:relative;padding:14px 0 14px 14px;border-bottom:1px solid #d8c69c}
+.tlList li::before{content:"";position:absolute;left:-31px;top:26px;width:15px;height:15px;border-radius:50%;background:var(--gold);border:3px solid var(--paper)}
+.tlList li.hist::before{background:var(--burgundy)}
+.tlDate{font-weight:bold;color:var(--green);font-size:1.02rem}
+.tlList li.hist .tlDate{color:var(--burgundy)}
+.tlTitle{font-size:1.22rem;margin:.15em 0}
+.tlWho{font-size:1rem}
+.tlWho a{font-weight:bold}
+.tlList p{margin:.3em 0}
+.tag.history{color:#fff;background:var(--burgundy);border-color:var(--burgundy)}
+.tlJump{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}
+@media(max-width:560px){.tlList{padding-left:16px}.tlList li{padding-left:10px}.tlList li::before{left:-25px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body><div class="shell">
+<header class="top"><a class="brand" href="index.html">❦ Our Family History ❦</a></header>
+<main>
+<section class="hero"><p class="eyebrow">Immigration</p><h1>Coming to America</h1><div class="ornament" aria-hidden="true">✦ ✦ ✦</div>
+<p>Four branches, four crossings — spread over more than 250 years. The Caswells were here in colonial times. The German Schreiners came in waves from 1847 to 1893. The Slovak Dugas family crossed around 1890–1911. The Italian Vittors came last, from 1903 onward.</p>
+<p class="note"><strong>Proven</strong> means a record in hand places them on that crossing. <strong>Probable</strong> means the evidence points there but is not settled. <strong>Date unknown</strong> means we know they were here by then, not when they landed. Tap a name for their biography.</p>
+<div class="chipRow" style="justify-content:center"><a class="chip" href="index.html">Family tree &amp; biographies</a><a class="chip" href="military.html">Military Service</a><a class="chip" href="military.html#timeline">Military timeline</a></div>
+</section>
+<section><div class="era"><h2>The crossings, in order</h2></div>
+<div class="tlFilters" role="group" aria-label="Filter by branch">
+<button class="act" data-f="all">All branches</button><button data-f="caswell">Caswell</button><button data-f="schreiner">Schreiner</button><button data-f="dugas">Dugas</button><button data-f="vittor">Vittor</button></div>
+<p class="tlCount" id="count"></p>
+<ol class="tlList" id="list"><li data-branch="caswell"><div class="tlDate">by 1643? <span class="tag likely">Probable</span> <span class="tag">Caswell — Colonial / New Jersey</span></div><div class="tlTitle">Thomas Caswell in Taunton, Massachusetts</div><div class="tlWho">Thomas Caswell (possible ancestor)</div><p>If our Caswells descend from the Taunton line, the branch crossed from England around 1640. That link to William R. is not yet proven — treat this as a lead, not a fact.</p></li>
+<li data-branch="caswell"><div class="tlDate">c. 1817 <span class="tag confirmed">Proven</span> <span class="tag">Caswell — Colonial / New Jersey</span></div><div class="tlTitle">William R. Caswell born in Vermont</div><div class="tlWho"><a href="index.html#bio=@I282839230642@">William R. Caswell</a></div><p>The earliest Caswell we can prove was born in Vermont about 1817, with one parent born in New Hampshire. By then the family was already American — no Caswell immigrant in the 1800s.</p></li>
+<li data-branch="schreiner"><div class="tlDate">2 Aug 1847 <span class="tag likely">Probable</span> <span class="tag">Schreiner — German</span></div><div class="tlTitle">Anna Catharina Bohn arrives Baltimore</div><div class="tlWho"><a href="index.html#bio=@I282838502068@">Anna Catharina Bohn</a> · <a href="index.html#bio=@I282837011227@">Bernard Threnhauser</a></div><p>The Threnhauser/Bohn family came from Germany via Le Havre to Baltimore in 1847. Bernard was a child on that crossing.</p></li>
+<li data-branch="schreiner"><div class="tlDate">by c. 1848 <span class="tag likely">Probable</span> <span class="tag">Schreiner — German</span></div><div class="tlTitle">Opfermanns reach Pennsylvania</div><div class="tlWho"><a href="index.html#bio=@I282842805584@">Valentine Opfermann</a> & <a href="index.html#bio=@I282842805585@">Mary Opfermann</a> · <a href="index.html#bio=@I282837011228@">Catharine Opfermann</a></div><p>Valentine and Mary Opfermann left Prussia and were in Pennsylvania by about 1848. Their exact ship and hometown are still unknown.</p></li>
+<li data-branch="schreiner"><div class="tlDate">1886–1888 <span class="tag likely">Probable</span> <span class="tag">Schreiner — German</span></div><div class="tlTitle">Ludwig Schreiner leaves Lam, Bavaria</div><div class="tlWho"><a href="index.html#bio=@I282836995975@">Ludwig Schreiner</a></div><p>Ludwig crossed Bremen to Baltimore — his naturalization papers point to about 15 July 1886, a manifest with Marie Beiml on the next line suggests about 1888 at age 16. Either way, the Schreiner name itself arrives in the late 1880s.</p></li>
+<li data-branch="dugas"><div class="tlDate">c. 1890 <span class="tag likely">Probable</span> <span class="tag">Dugas — Slovak</span></div><div class="tlTitle">Andrew Bucko from Spiš, Slovakia</div><div class="tlWho"><a href="index.html#bio=@I282838512640@">Andrew Bucko</a></div><p>Probably the Pittsburgh Slovak centenarian born 16 July 1872 in Spiš who immigrated about 1890 and helped found St. Matthew's Slovak Parish. Identity about 65% — not yet proven.</p></li>
+<li data-branch="schreiner"><div class="tlDate">19 July 1893 <span class="tag likely">Probable</span> <span class="tag">Schreiner — German</span></div><div class="tlTitle">Grace Beiml arrives New York</div><div class="tlWho"><a href="index.html#bio=@I282836995976@">Grace Beiml Schreiner</a></div><p>Probably Crescenz Bäumle, age 21, on the Dresden from Bremen to New York, 19 July 1893. Her censuses disagree (1888–1898), so this stays probable. With Grace, the Schreiner branch was fully in America by 1893.</p></li>
+<li data-branch="dugas"><div class="tlDate">1900 or 1906 <span class="tag likely">Probable</span> <span class="tag">Dugas — Slovak</span></div><div class="tlTitle">Maria Melyuh from Meretice, Slovakia</div><div class="tlWho"><a href="index.html#bio=@I282838511992@">Maria Melyuh Dugas</a></div><p>Maria, baptized in Meretice in 1889, arrived in 1900 or 1906 — records conflict. She was in Pittsburgh by 1911.</p></li>
+<li data-branch="vittor"><div class="tlDate">18 Apr 1903 <span class="tag confirmed">Proven</span> <span class="tag">Vittor — Italian</span></div><div class="tlTitle">Antonio Santangelo arrives New York</div><div class="tlWho"><a href="index.html#bio=@I282839228659@">Antonio Santangelo</a></div><p>Antonio left Maddaloni, Italy, and arrived New York 18 April 1903 on the Gallia, bound for Plainfield, New Jersey.</p></li>
+<li data-branch="dugas"><div class="tlDate">by 1906 <span class="tag none">Date unknown</span> <span class="tag">Dugas — Slovak</span></div><div class="tlTitle">Anna Turcan in Pennsylvania</div><div class="tlWho"><a href="index.html#bio=@I282838512641@">Anna Turcan Bucko</a></div><p>Anna was in Pennsylvania by about 1906. Her arrival year, ship, and hometown are still unknown — the hardest of the Slovak crossings to pin down.</p></li>
+<li data-branch="vittor"><div class="tlDate">15 May 1907 <span class="tag confirmed">Proven</span> <span class="tag">Vittor — Italian</span></div><div class="tlTitle">Caterina Fusco joins Antonio</div><div class="tlWho"><a href="index.html#bio=@I282839228660@">Caterina Fusco Santangelo</a></div><p>Caterina left Maddaloni and arrived New York 15 May 1907 on the Italia, joining Antonio in Plainfield.</p></li>
+<li data-branch="vittor"><div class="tlDate">after 1908 <span class="tag likely">Probable</span> <span class="tag">Vittor — Italian</span></div><div class="tlTitle">Casto & Rosa DiGianvittorio cross last</div><div class="tlWho"><a href="index.html#bio=@I282839214485@">Casto DiGianvittorio</a> & <a href="index.html#bio=@I282839214486@">Rosa Cappabianca DiGianvittorio</a></div><p>Married in Italy in 1904, son Giuseppe born there in 1908, then Plainfield, New Jersey. Exact arrival still unknown — the last of the four branches to come over.</p></li>
+<li data-branch="dugas"><div class="tlDate">by 1911 <span class="tag none">Date unknown</span> <span class="tag">Dugas — Slovak</span></div><div class="tlTitle">Emerich Dugas in Pittsburgh</div><div class="tlWho"><a href="index.html#bio=@I282838511991@">Emerich Joseph Dugas</a></div><p>Emerich was in Pittsburgh by 1911 when his son was born, and registered for the draft in 1917. His Slovak hometown and arrival are still unknown.</p></li>
+</ol></section>
+<section class="card"><h3>When each branch was fully here</h3><ul class="facts">
+<li><strong>Caswell</strong> — already American by 1817, probably colonial.</li>
+<li><strong>Schreiner</strong> — German waves 1847–1893, complete with Grace.</li>
+<li><strong>Dugas</strong> — Slovak wave about 1890–1911, Pittsburgh.</li>
+<li><strong>Vittor</strong> — Italian, 1903 to after 1908, Plainfield — the latest arrivals.</li></ul>
+<p class="note">Still to find: Emerich Dugas's and Anna Turcan's hometowns and ships, Casto and Rosa's exact arrival, and proof of the Caswell colonial link.</p></section>
+</main>
+<footer class="foot">Our Family History · <a href="index.html">Home</a> · <a href="military.html">Military Service</a></footer>
+</div>
+<nav id="tabbar" aria-label="Main navigation"><a href="index.html"><span class="tic">⌂</span>Home</a><a href="index.html#bio=@I282836995975@"><span class="tic">❦</span>People</a><a class="active" href="immigration.html"><span class="tic">⚓</span>Arrivals</a><a href="military.html"><span class="tic">✦</span>Military</a></nav>
+<script>
+const btns=document.querySelectorAll('.tlFilters button'),items=[...document.querySelectorAll('#list li')],count=document.getElementById('count');
+function show(f){let n=0;items.forEach(li=>{const on=f==='all'||li.dataset.branch===f;li.style.display=on?'':'none';if(on)n++});count.textContent=n+' crossing'+(n===1?'':'s')+' shown';btns.forEach(b=>b.classList.toggle('act',b.dataset.f===f))}
+btns.forEach(b=>b.onclick=()=>show(b.dataset.f));show('all');
+</script></body></html>
