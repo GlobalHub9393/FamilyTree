@@ -56,10 +56,53 @@ main{padding:clamp(14px,3vw,36px)}.hero{text-align:center;padding:18px 12px 6px}
 .tlJump{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}
 @media(max-width:560px){.tlList{padding-left:16px}.tlList li{padding-left:10px}.tlList li::before{left:-25px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* USA restyle Dec 23 2026 — fun Americana, Heritage readability */
+:root{--paper:#fdf6e3;--ink:#2b2118;--muted:#6b5a48;--line:#c9b48a;--navy:#1d2f52;--navy2:#16233e;--red:#a63a3a;--red2:#8c2f2f;--gold:#c39a3b;--green:#2f5d3a;--burgundy:#8c2f2f}
+body{background:#e9dcc0;background-image:radial-gradient(#cbb98f33 1px,transparent 1px);background-size:22px 22px}
+.shell{box-shadow:0 0 40px #3a2c1840;border-left:1px solid #c9b48a;border-right:1px solid #c9b48a}
+.top{background:var(--navy);border-bottom:none;padding:0;overflow:hidden}
+.top::before{content:"";display:block;height:14px;background:repeating-linear-gradient(90deg,var(--red) 0 28px,#fdf6e3 28px 56px)}
+.brand{display:block;color:#fdf6e3;padding:16px 12px 18px;letter-spacing:.02em}
+.brand:hover{color:#fff}
+.hero{background:linear-gradient(180deg,var(--navy) 0%,var(--navy2) 100%);color:#fdf6e3;border-radius:18px;padding:28px 20px 22px;margin-top:6px;box-shadow:0 8px 24px #16233e33;position:relative;overflow:hidden}
+.hero::before{content:"★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★";position:absolute;top:10px;left:0;right:0;text-align:center;color:#e8c96a;font-size:.85rem;letter-spacing:.55em;opacity:.95}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(90deg,var(--red) 0 34px,#fdf6e3 34px 68px)}
+.hero h1{color:#fff;margin-top:14px}
+.hero .eyebrow{color:#e8c96a}
+.hero .ornament{color:#e8c96a}
+.hero p{color:#f3e9d2}
+.hero .note{color:#d9cdb2}
+.hero .chip{background:#fdf6e3;border-color:#e8c96a;color:var(--navy);font-weight:bold}
+.hero .chip:hover,.hero .chip:focus-visible{background:#fff;outline-color:#e8c96a}
+.era h2{color:var(--navy)}
+.era::after{content:"★  ★  ★";display:block;color:var(--red);letter-spacing:.5em;font-size:.9rem;margin-top:2px}
+.tlFilters button{background:#fffdf4;border:2px solid var(--navy);color:var(--navy);font-weight:bold}
+.tlFilters button.act{background:var(--red);border-color:var(--red);color:#fff}
+.tlList{border-left:4px solid var(--navy)}
+.tlList li{border-bottom:1px dashed #c9b48a;background:linear-gradient(90deg,#fffdf466,transparent 55%)}
+.tlList li::before{content:"★";left:-35px;top:20px;width:24px;height:24px;border-radius:50%;background:var(--red);border:3px solid var(--paper);color:#fff;font-size:13px;line-height:19px;text-align:center}
+.tlList li.hist::before{background:var(--navy)}
+.tlDate{color:var(--red2)}
+.tlTitle{color:var(--navy);font-weight:bold}
+.tag{border-color:#c9b48a;background:#fffdf4}
+.tag.confirmed{background:var(--navy);border-color:var(--navy);color:#fff}
+.tag.likely{color:var(--red2);border-color:var(--red)}
+.tag.none{color:#fff;background:#8a7a5f;border-color:#8a7a5f}
+.card{border:2px solid var(--navy);border-top:10px solid var(--navy);background:#fffdf4;border-radius:14px;box-shadow:0 6px 18px #3a2c1818;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg,var(--red) 0 26px,#fdf6e3 26px 52px)}
+.card h3{color:var(--navy)}
+.facts li::marker{content:"★ ";color:var(--red)}
+.foot{border-top:none;background:var(--navy);color:#e9dcc0;margin:0 -0px}
+.foot a{color:#e8c96a}
+#tabbar{background:var(--navy)!important;border-top:4px solid var(--red)!important}
+#tabbar a{color:#f3e9d2!important}
+#tabbar a.active{background:var(--red)!important;color:#fff!important}
+@media(max-width:560px){.tlList li::before{left:-29px}.hero{padding:26px 16px 20px;border-radius:14px}.hero::before{letter-spacing:.35em;font-size:.75rem}}
 </style></head><body><div class="shell">
-<header class="top"><a class="brand" href="index.html">❦ Our Family History ❦</a></header>
+<header class="top"><a class="brand" href="index.html">★ Our Family History ★</a></header>
 <main>
-<section class="hero"><p class="eyebrow">Immigration</p><h1>Coming to America</h1><div class="ornament" aria-hidden="true">✦ ✦ ✦</div>
+<section class="hero"><p class="eyebrow">Immigration</p><h1>Coming to America</h1><div class="ornament" aria-hidden="true">★ ★ ★</div>
 <p>Four branches, four crossings — spread over more than 250 years. The Caswells were here in colonial times. The German Schreiners came in waves from 1847 to 1893. The Slovak Dugas family crossed around 1890–1911. The Italian Vittors came last, from 1903 onward.</p>
 <p class="note"><strong>Proven</strong> means a record in hand places them on that crossing. <strong>Probable</strong> means the evidence points there but is not settled. <strong>Date unknown</strong> means we know they were here by then, not when they landed. Tap a name for their biography.</p>
 <div class="chipRow" style="justify-content:center"><a class="chip" href="index.html">Family tree &amp; biographies</a><a class="chip" href="military.html">Military Service</a><a class="chip" href="military.html#timeline">Military timeline</a></div>
