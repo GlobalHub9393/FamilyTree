@@ -64,7 +64,47 @@ main{padding:clamp(14px,3vw,36px)}.hero{text-align:center;padding:18px 12px 6px}
 .branchColors .grad{display:inline-block;width:64px;height:12px;border-radius:999px;vertical-align:-1px;margin-right:6px;border:1px solid #0002}
 .branchColors .grad.red{background:linear-gradient(90deg,hsl(6 72% 31%),hsl(6 72% 36%),hsl(6 72% 40%))}
 .branchColors .grad.green{background:linear-gradient(90deg,hsl(134 52% 29%),hsl(134 52% 34%),hsl(134 52% 38%))}
-/* branch colors strong readable */ body{color:#2b2118} .card h2,.card h3{color:var(--bc)} </style></head><body><div class="shell">
+/* branch colors strong readable */ body{color:#2b2118} .card h2,.card h3{color:var(--bc)} </style><style>
+/* elder usability 2026-12-23: large text, big targets, contrast, simple nav */
+:root{--muted:#54402c;--ink:#241a10}
+body{font-size:19px;line-height:1.62;color:var(--ink)}
+p,li{line-height:1.62}
+.note,.foot,.chip,.tlCount,.branchColors,.choice span,.choice .count,.relBadge{font-size:1rem;color:var(--muted)}
+button{min-height:52px;font-size:17px;padding:10px 16px}
+input,select,textarea{min-height:56px;font-size:18px;padding:12px 14px}
+a{text-underline-offset:3px}
+:focus-visible{outline:4px solid #8c5a00;outline-offset:2px}
+/* simple nav: big labelled buttons, no tiny text */
+.nav button{min-height:52px;font-size:17px;padding:10px 16px;font-weight:bold}
+#tabbar button,#tabbar a{min-height:68px;font-size:1rem;padding:8px 2px;font-weight:bold}
+#tabbar button .tic,#tabbar a .tic{font-size:1.4rem}
+/* bios: readable column */
+.bioCard strong{font-size:1.35rem}
+.bioText,.bioBody,.panel p{font-size:19px;line-height:1.68;max-width:72ch}
+.person{font-size:16px}
+.person .relation,.person small,.generation,.marriageChip{font-size:15px}
+.person:has(.treePortrait) strong,.person:has(.monoSeal) strong{font-size:15px}
+.person:has(.treePortrait) .relation,.person:has(.monoSeal) .relation{font-size:14px}
+/* tree: readable cards + big zoom controls */
+.pedName{font-size:17px}
+.pedDates,.pedRel{font-size:15px}
+.pedTools button{min-height:56px;font-size:18px;font-weight:bold;padding:10px 18px}
+.pedTools .pedZoomBtn{min-width:64px;min-height:56px;font-size:28px}
+.pedZoomPct{font-size:20px}
+.pedMsg,.selBar .selHint{font-size:17px;color:var(--ink)}
+.elderName{font-size:20px}
+.elderDates{font-size:17px}
+@media (max-width:700px){
+ body{font-size:18px}
+ main{padding-bottom:96px}
+ .nav{gap:6px;padding:8px}
+ .nav button{flex:1 1 30%;min-height:54px}
+ #tabbar button,#tabbar a{font-size:.95rem}
+ .pedTools{position:sticky;top:0;z-index:15;background:#fdf6e3;padding:8px 0}
+ .pedTools button{flex:1 1 44%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body><div class="shell">
 <header class="top"><a class="brand" href="index.html">❦ Our Family History ❦</a></header>
 <main>
 <section class="hero">
